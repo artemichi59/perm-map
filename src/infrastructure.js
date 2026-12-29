@@ -2,6 +2,7 @@ import {overpass} from './flyovers'
 import {shortSpan,railPortal} from './underpass'
 import {kamaDeck} from './kama-road'
 import {riverDeck} from './kommunalny'
+import {crest} from './pools'
 import {railLandmarks} from './rail-bridges'
 import {atUniversity,onKama,dzLocal} from './rail-crossing'
 import {fence,wires,irbitVerge,tower} from './yards'
@@ -167,6 +168,10 @@ export function infrastructure(c,g,level,index) {
     if(flags&4)continue
     if(bi>=0){
       const id=bridges[bi][5]
+      if(crest(id)){
+        if(k===7)track(g,w,level,index)
+        continue
+      }
       if(bridges[bi].rise)overpass(g,w,level,index,lamp)
       else if(id===shortSpan)railPortal(g,w,level)
       else if(riverDeck(id)){

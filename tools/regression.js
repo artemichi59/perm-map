@@ -437,3 +437,38 @@ for(const line of railLines()){
 }
 assert.ok(total>300&&maxOffset<.08)
 console.log('Checked',total,'parked bodies on',sidings.length,'storage tracks,',checks,'moving train samples. Max wheelset offset',maxOffset.toFixed(2))
+
+import {waterAt} from '../src/geo'
+import {apronX,apronZ,apronAngle,span as gateSpan,crest} from '../src/pools'
+import {powerhouse,outflow} from '../src/dam'
+{
+  const f=new MeshBuilder().frame(apronX,0,apronZ,apronAngle)
+  let samples=0
+  for(let gate=0;gate<23;gate++){
+    for(const d of [-4,0,4])for(let s=4;s<=200;s+=4){
+      const [x,,z]=f.point((gate+.5)*gateSpan/23+d,0,s)
+      const y=waterAt(x,z)
+      assert.equal(y,0)
+      assert.ok(ground(x,z)<y,'Buried tailwater at '+[x,z])
+      samples++
+    }
+  }
+  assert.equal(waterAt(5800,-12910),18.5)
+  const idx=new StreetIndex(nearby(5840,-12728,520))
+  for(const c of idx.tiles)for(const w of c.w){
+    if(w[5]<0||!crest(city.br[w[5]][5]))continue
+    for(let d=0;d<=length(w[4]);d+=3){
+      const [x,z]=along(w[4],d)
+      assert.equal(roadY(w,x,z),crest(city.br[w[5]][5]))
+      if(w[0]!==7)assert.ok(Math.abs(idx.surface(x,z,null,true,w[0]===5)-roadY(w,x,z))<.01)
+    }
+  }
+  for(const level of [0,1,2,3]){
+    const g=new MeshBuilder()
+    powerhouse(g,null,null,level)
+    outflow(g,level)
+    const {v,i}=g.data()
+    assert.ok(v.every(Number.isFinite)&&i.every(n=>n<v.length/10))
+  }
+  console.log('Checked both Kama pools, the road and footway, and '+samples+' riverbed samples beneath all 23 bays')
+}

@@ -1,3 +1,4 @@
+import {crest,tailwater} from './pools.js'
 import {assignProfile,gradeControls,heightAlong,chainage} from './grades.js'
 import {bank,deckY,riverDeck,station} from './kommunalny.js'
 import {irbitFences} from './street-types.js'
@@ -80,6 +81,9 @@ export function cell(u,v){
   for(const w of c.w) {
     assignProfile(w)
     w[1]*=.1;w[4]=w[4].map(x=>x*.1)
+    if(w[5]>=0&&bridges[w[5]][5]===492372144){
+      for(let j=0;j<w[4].length;j+=2)w[4][j+1]=-12711.3-(w[4][j]-5641.4)*32.5/386.6
+    }
     if(w[3]==='улица Ласьвинская'&&w[2]===9&&w[4][0]>-16800&&w[4][0]<-16400)w[1]=6.396
     if(w[3]==='Петропавловская улица'&&w[2]===33&&w[4][0]>=-224&&w[4][0]<164&&w[4][1]<-1191){
       // Keep the auxiliary curb lane separate from the three traffic lanes.
@@ -107,6 +111,7 @@ export function ground(x,z){
   const u=clamp((x-X0)/16,0,3583.99999),v=clamp((z-Z0)/16,0,2623.99999)
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   const y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  if(x>5450&&x<6530&&z> -12858&&z< -12422)return tailwater(x,z,y)
   return x> -638&&x< -174&&z< -1657&&z> -1835?bank(x,z,y):y
 }
 export function waterLevel(s,x,z){
@@ -202,6 +207,7 @@ export function railBed(x,z,y=ground(x,z)){
 export function bridgeY(j,x,z) {
   const b=bridges[j]
   if(!b)return ground(x,z)
+  if(crest(b[5]))return crest(b[5])
   if(b.rise)return heightAlong(b.rise,chainage(b.line,x,z))
   if(riverDeck(b[5]))return deckY(station(x,z))+(b[0]===5?.213:0)
   if(b[0]===7&&(b[5]===26478036||b[5]===167494000||b[5]===25482017||b[5]===188505942))return railBed(x,z)

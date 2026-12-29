@@ -541,9 +541,11 @@ import {civic} from './civic'
 import {zakama} from './zakama'
 import {fillingStations} from './fuel'
 import {stationBuilding} from './forecourts'
+import {powerhouse} from './dam'
 import {mosqueBuildings} from './mosque'
 import {kuryaBuildings} from './kurya'
 const models={
+  46888220:powerhouse,
   ...mosqueBuildings,...kuryaBuildings,
   ...civic,...commerce,...irbitBuildings,...zakama,
   45897459:mitrofan,
@@ -556,7 +558,7 @@ export const isLandmark=id=>!!models[id]||stationBuilding(id)
 export function customBuilding(g,b,d,level){
   if(stationBuilding(d.id))return true
   const build=models[d.id]
-  if(!build||level>2)return false
+  if(!build||level>2&&d.id!==46888220)return false
   build(g,b,d,level)
   return true
 }

@@ -127,7 +127,8 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   const {x,z}=c
   const size=[1536,640,192,0][level]
   const shore=z===-2048&&(x===-1024||x===-512)
-  const grid=level===3?32:shore&&level<2?4:16
+  const spillway=z===-12800&&x>=5120&&x<=6144
+  const grid=spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
   const vertex=(xx,zz,y=ground(xx,zz))=>{
@@ -154,7 +155,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   for(const s of c.s)if(s[0]===1||s[0]===13){
     const [kind,y,p,holes]=s
     const cy=kind===13?((x,z)=>ground(x,z)+.18):y===-300?((x,z)=>ground(x,z)+.3):y/10
-    water.polygon(p,holes,cy,0xffffff,kind===13?1:0)
+    water.polygon(p,holes,cy,0xffffff,kind===13?1:spillway&&y===0?2:0)
   }
   if(!size)return null
   const canvas=new OffscreenCanvas(size,size)

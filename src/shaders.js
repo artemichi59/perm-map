@@ -138,6 +138,12 @@ void main(){
 #endif
   pos=(modelMatrix*vec4(p,1.)).xyz;
   nor=mat3(modelMatrix)*n;
+  if(kind==77){
+    vec2 uv=pos.xz-vec2(5641.4,-12711.7);
+    float v=dot(uv,vec2(.083773,.996485));
+    float roll=sin(uv.x*1.31+v*1.17-7.7*clock)+.74*sin(uv.x*2.46-v*1.81+11.*clock);
+    pos.y+=.236*roll*smoothstep(3.,15.,v)*smoothstep(-.3,.8,pos.y);
+  }
   if((kind>=32 && kind<42)||kind==50){
     if(seed==0.){
       // Distant impostors share the view's horizontal axis. No per-root
@@ -717,6 +723,7 @@ void main(){
   vec3 ray=pos-eye;float d=length(ray);vec3 V=ray/d;
   vec2 p=mat2(.8,.6,-.6,.8)*pos.xz;
   if(frost>.5){
+    if(kind==77)discard;
     // Ice lives in world coordinates. Waves, wakes and mirror textures are never sampled.
     vec3 up=vec3(0.,1.,0.);
     float sh=shade(pos,up);
@@ -774,6 +781,34 @@ void main(){
   c+=sh*sunColor*(pow(l,320.)*.46+pow(l,1500.)*1.52);
   c+=.035*(w-.61)*(1.-.87*smoothstep(85.,810.,d));
   c*=.85+.15*sh;
+  if(kind==2||kind==77){
+    // The tail race points south-east. Froth streams away from individual
+    // cutwaters, breaking into slower patches as it merges with the river.
+    vec2 r=pos.xz-vec2(5641.4,-12711.7);
+    vec2 uv=mat2(.996485,.083773,-.083773,.996485)*r;
+    float v=uv.y;
+    if(v<160.&&v>0.&&uv.x>0.&&uv.x<388.){
+      float edge=min(uv.x,388.-uv.x);
+      float jet=abs(fract(uv.x/16.867)-.5)*2.;
+      float gate=1.-smoothstep(.57,.94,jet);
+      vec2 p=vec2(uv.x,v-clock*6.7+1.34*sin(uv.x*.3724+clock));
+      float swirl=noise(uv*.062-vec2(0.,clock*.25));
+      p.x+=2.9*swirl;
+      float wash=.45*noise(p*vec2(.28,.12))+.35*noise(p*.68)+.2*noise(p*1.85);
+      float band=1.-smoothstep(9.,143.,v+(swirl-.51)*61.+jet*17.);
+      float foam=smoothstep(.23,.78,wash+.21*band);
+      float weight=smoothstep(0.,9.,edge)*band*(.62*foam+.37*gate+.13);
+      if(kind==77){
+        weight=.98;
+        foam=smoothstep(.21,.83,wash+.175*smoothstep(9.,15.,v));
+        foam*=.72+.28*smoothstep(3.,12.,v);
+      }
+      vec3 tint=mix(vec3(.191,.358,.368),vec3(.862,.887,.851),foam);
+      vec3 froth=light(tint,N,sh,.96);
+      froth/=1.+.77*max(.0,max(froth.r,max(froth.g,froth.b))-.671);
+      c=mix(c,froth,sat(weight));
+    }
+  }
   vec2 rel=pos.xz-wake.xy;
   vec2 pp=vec2(dot(rel,vec2(cos(wake.z),sin(wake.z))),dot(rel,vec2(-sin(wake.z),cos(wake.z))));
   float trail=1.-smoothstep(.0,1.65,abs(abs(pp.x)-.28*pp.y-.53)+w*.39);

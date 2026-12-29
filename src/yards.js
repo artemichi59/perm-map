@@ -63,17 +63,21 @@ function wire(g,p,q,sag,r=.017){
 // A way may be split anywhere by export. Interpolate its height at artificial
 // endpoints, so that there is no kink in a conductor between two towers.
 const junctions=new WeakMap()
+function onSpillway(x,z){
+  const t=z+12711.7+(x-5641.4)*32.5/386.6
+  return x>5640&&x<6040&&t>2&&t<19
+}
 function powerGrid(index){
   if(junctions.has(index))return junctions.get(index)
   const nodes=new Map()
   function point(x,z){
     const key=x+','+z
     let p=nodes.get(key)
-    if(!p){p={x,z,y:ground(x,z),near:[]};nodes.set(key,p)}
+    if(!p){p={x,z,y:onSpillway(x,z)?20:ground(x,z),near:[]};nodes.set(key,p)}
     return p
   }
   for(const c of index.tiles){
-    for(const [k,x,z,,h] of c.n)if(k===10)point(x,z).h=h||24
+    for(const [k,x,z,,h] of c.n)if(k===10)point(x,z).h=h||(onSpillway(x,z)?34:24)
     for(const w of c.w)if(w[0]===15){
       let prev=null
       for(let j=0;j<w[4].length;j+=2){
@@ -107,6 +111,10 @@ function powerGrid(index){
 export function tower(g,x,z,index,level){
   const p=powerGrid(index)(x,z),y=p.y,H=p.h||24
   const f=g.frame(x,y,z,p.a),iron=0x696867
+  if(onSpillway(x,z)){
+    f.box(0,-11,0,4.96,22,4.94,0x888277,STONE)
+    f.box(0,-.6,0,6.22,1.2,6.16,0xb0aea4,STONE)
+  }
   const ax=(i,h)=>i*(1.82-1.55*h)
   for(let i of [-1,1])for(let j of [-1,1]){
     const leg=h=>[ax(i,h),H*h,ax(j,h)]

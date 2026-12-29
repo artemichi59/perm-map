@@ -5,6 +5,7 @@ import {buildHouse} from './buildings'
 import {town} from './streets'
 import {StreetIndex} from './indexing'
 import {addFacades} from './details'
+import {outflow} from './dam'
 import {specialSites} from './landmarks'
 import {infrastructure} from './infrastructure'
 self.onmessage=e=>{
@@ -22,6 +23,7 @@ self.onmessage=e=>{
     if(level<2)for(const b of c.b)addFacades(solid,b,level,index)
     infrastructure(c,solid,level,index)
     specialSites(c,solid,level)
+    if(c.x===5632&&c.z===-12800)outflow(water,level)
     const out={land:land.data(),water:water.data(),plants:plants.data(),solid:solid.data()}
     const send=[]
     for(const o of Object.values(out))if(o)send.push(o.v.buffer,o.i.buffer)
