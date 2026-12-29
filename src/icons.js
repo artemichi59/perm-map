@@ -1,4 +1,9 @@
 const icons={
+ refresh:'M20 10a8 8 0 1 0-1 6m1-12v6h-6',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="m7.65 10.6 7.7-4.2m-7.7 7 7.7 4.2"/>',
+ feedback:'M8.5 18.5 4 22v-4.2A3 3 0 0 1 2 15V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3.5 3.5 0 0 1-3.5 3.5Zm-1.5-10h10M7 13h6',
+ send:'M21.9 2.6 2.3 10.4l8.3 3.2 3.3 8.2 8-19.2Zm-11.3 11L21.9 2.6',
  logo:'<path fill="currentColor" stroke="none" d="M2 3 8.5 1v20.5L2 19.5zM8.5 1 22 4v16l-6 2V8.5L8.5 7z"/><path fill="#ff986c" stroke="none" d="M2 3 8.5 1 22 4l-6 2z"/><path fill="#d63e1b" stroke="none" d="M8.5 4.5 16 6v2.5L8.5 7zM16 6l6-2v16l-6 2z"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.9"/><path d="m15.8 15.8 5 5"/>',
  fly:'M4.2 10.5 20 3.3a.6.6 0 0 1 .8.8l-7.2 16a.7.7 0 0 1-1.3-.08l-1.9-6.34-6.1-1.9a.7.7 0 0 1-.1-1.28Z',

@@ -389,3 +389,80 @@ body.dialog #hud{opacity:.48}
 #dock [data-action=fleet] svg:last-child{margin-left:-3px;transform:rotate(180deg)}
 @media(max-width:740px){#fleet{margin-left:-147px;max-height:calc(100dvh - var(--bottom) - 133px)}}
 @media(max-width:370px){#dock [data-action=fleet] span{display:none}}
+
+/* The postcard and the report both refer to the frame that opened the panel. */
+#still{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tools button.shareButton{width:auto;gap:7px;padding-inline:12px;font-size:13px}
+.feedbackButton{position:relative}
+.feedbackButton span{display:none}
+.hasMail:after{content:"";position:absolute;width:9px;height:9px;top:8px;right:8px;border-radius:50%;background:#ff6739;box-shadow:0 0 0 2px #283136}
+.channelTag{font-size:10px;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:#ffb478;border-radius:6px;padding:3px 5px;background:#ff662929}
+#panel.share,#panel.report{width:min(430px,100% - var(--pad)*2);padding:19px 21px 21px;--glass:rgba(24,31,36,.972)}
+.shotFrame,.reportShot{width:100%;position:relative;display:flex;overflow:hidden;justify-content:center;background:#11181e;border-radius:15px;margin-top:16px}
+.shotFrame canvas,.reportShot img{display:block;max-width:100%;max-height:39dvh;object-fit:contain}
+.reportShot{margin:2px 0 0}
+.reportShot img{max-height:clamp(92px,26dvh,250px);cursor:crosshair}
+.reportShot span{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;pointer-events:none;color:#fff;font-weight:700;font-size:11px;padding:4px 9px;border-radius:8px;background:#162128b8}
+.shotLabel,.conversationHead,.accepted{display:flex;align-items:center;gap:9px;margin:13px 0 11px}
+.shotLabel>svg{color:#ff986c}
+.shotLabel strong,.conversationHead strong{font-size:15px;display:block;line-height:1.4;overflow-wrap:anywhere}
+.shotLabel small,.conversationHead small,.mailRow small,.note small{display:block;margin-top:2px;color:var(--soft);font-size:11.5px}
+.shotLabel small{user-select:text}
+.switchPhoto{display:flex;align-items:center;gap:8px;color:var(--secondary);font-size:13px;padding:11px 0;cursor:pointer}
+.switchPhoto input{width:17px;height:17px;accent-color:var(--pop);cursor:pointer}
+.shareRow,.inboxTabs,.outbound{display:flex;gap:8px;margin:9px 0}
+.shareRow button,.inboxTabs button,.outbound a{flex:auto;gap:7px;min-height:43px;padding:8px;font-size:13px;border-radius:13px}
+.shareRow button{min-width:0}
+.outbound{gap:4px;justify-content:space-evenly;margin:14px 0 12px;border-block:1px solid var(--line);padding-block:3px}
+.outbound a{color:#dfebf4;font-weight:700;text-decoration:none;display:grid;place-items:center;min-height:34px}
+.outbound a:hover,.mailRow:hover{background:var(--wash)}
+.privacy,.emptyMail p{color:var(--soft);font-size:12px;line-height:1.55}
+.inboxTabs{margin-top:13px;gap:3px;border-radius:14px;background:#ffffff0d;padding:3px}
+.inboxTabs button{min-height:33px;color:var(--soft);padding:7px;border-radius:11px}
+.inboxTabs button[aria-pressed=true]{background:#ffffff17;color:white;box-shadow:0 1px 3px #0002}
+.reportTypes{grid-template-columns:repeat(4,1fr)}
+.reportTypes button{min-height:34px}
+#panel textarea,#copyManually{color:var(--text);background:#11191e9c;outline:none;border-radius:13px;padding:11px 13px;display:block;width:100%;font:500 14px/1.4 Manrope,sans-serif;border:1px solid var(--line);margin:10px 0;resize:vertical;user-select:text}
+#panel textarea:focus,#copyManually:focus{border-color:#ff9463}
+#panel textarea::placeholder{color:var(--soft)}
+#panel .warn,#mailError{color:#ffaf8d;font-size:12px;margin-top:5px}
+#mailError:empty{display:none}
+#mailBody .full{margin-top:10px}
+.emptyMail{text-align:center;padding:32px 12px}
+.emptyMail svg{margin:auto;color:#ff966b}
+.emptyMail h3{margin:11px 0 6px}
+.mailRow{padding:13px 5px;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);width:100%;border-bottom:1px solid var(--line);gap:3px;border-radius:9px}
+.mailRow>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.mailRow span,.mailRow strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mailRow span{font-size:13px;color:#c4cbd0;font-weight:500}
+.mailRow small{flex-shrink:0}
+.mailRow .fresh,.conversationHead a{color:#ffa573}
+.conversationHead div{flex:1}
+.accepted{font-size:13px;color:#8fe1b8;padding:10px 12px;border-radius:12px;background:#7ef9b613}
+#myShot{width:100%;border-radius:12px;object-fit:contain;max-height:25vh}
+.mailNotes{max-height:31dvh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;user-select:text}
+.note{background:var(--wash);border-radius:13px 13px 3px 13px;margin-left:18px;padding:10px 12px}
+.note.author{background:#f5895524;border-radius:13px 13px 13px 3px;margin:0 18px 0 0}
+.note p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px}
+@media(min-width:1360px){
+  .moreTools .feedbackButton{width:auto;padding:0 16px;font-size:13px}
+  .feedbackButton span{display:inline}
+}
+@media(max-width:1020px){
+  .tools button.shareButton{width:42px;padding:0}
+  .shareButton span{display:none}
+  .moreTools .routes span{display:none}
+  .moreTools .routes{width:49px;padding:0}
+}
+@media(max-width:735px){
+  .tools button.quickPhoto{display:none}
+  .tools button.shareButton{width:36px}
+  .channelTag{display:none}
+  .moreTools .routes{width:42px}
+  #panel.share,#panel.report{padding:15px}
+  #panel textarea{font-size:16px}
+  .shareRow button,.inboxTabs button,.reportTypes button{font-size:12px;padding:7px 4px;gap:5px}
+  .reportShot span{font-size:10px}
+}
+@media(max-width:510px){.moreTools{flex-direction:row}.moreTools .routes{order:1}.moreTools .feedbackButton{order:2}.moreTools button:last-child{order:3}#location{max-width:calc(100vw - 178px)}}
+@media(max-width:365px){.tools button.shareButton{width:32px}.brand{font-size:16px;padding-inline:8px}.moreTools{gap:4px}.moreTools .square,.moreTools .routes{width:37px;height:37px}}

@@ -1,3 +1,4 @@
+import {examine} from './inspect'
 import {People} from './people'
 import {LocalGrid} from './indexing'
 import {Mobility,Glows} from './mobility'
@@ -38,7 +39,9 @@ async function start(){
   const world=new World(view,window.CELLS,dem,city)
   const start=params.get('place'),place=spot(start)||neighbourhood(start)
   const poseParam=(params.get('p')||'').split(',').map(Number)
-  const pose=poseParam.length===5&&poseParam.every(Number.isFinite)?poseParam:place?.pose||startPose
+  const pose=[...(poseParam.length===5&&poseParam.every(Number.isFinite)?poseParam:place?.pose||startPose)]
+  pose[0]=clamp(pose[0],-28672,28672);pose[1]=clamp(pose[1],-23040,18944)
+  pose[2]=clamp(pose[2],.43,5000);pose[3]%=Math.PI*2;pose[4]=clamp(pose[4],-1.569,1.569)
   const [a,b,alt,yaw]=pose
   world.rescan(a,b,alt,yaw,0,true)
   progress(.19,'Готовим материалы')
@@ -46,6 +49,7 @@ async function start(){
   const grid=new LocalGrid(),glows=new Glows(view),mobility=new Mobility(view,world,glows)
   const people=new People(view,world,grid,mobility.traffic),audio=new Ambience(opts.volume)
   const player=new Explorer(grid,view,mobility,pose)
+  if(params.has('fov')&&Number.isFinite(+params.get('fov')))player.fov=player.targetFov=clamp(+params.get('fov'),18,87)
   await loadView
   const light=pref(climates,params.get('light'),'gold'),weather=pref(weathers,params.get('weather'),'clear')
   let season=pref(seasons,params.get('season'),'summer')
@@ -57,6 +61,11 @@ async function start(){
   progress(.34,'Строим кварталы')
   const ui=new Interface({player,view,world,city,mobility,people,options:opts,audio})
   if(place&&!params.has('p'))player.visit(place)
+  const pin=params.get('pin')?.split(',').map(Number)
+  if(pin?.length===2&&Math.abs(pin[0])<28672&&pin[1]>-23040&&pin[1]<18944){
+    const [x,z]=pin,q=examine(x,z,ui.cat)
+    ui.inspect({...q,x,z})
+  }
   const controls=ui.controls=new Controls(view.canvas,player,ui.action,ui)
   const info=$('info')
   info.hidden=!params.has('debug')
@@ -66,6 +75,10 @@ async function start(){
   let last=performance.now(),count=0,prev=last,t=0,ready=false
   const frame=ms=>{
     if(failed)return
+    if(ready&&(ui.modal==='report'||ui.modal==='share')){
+      last=ms
+      requestAnimationFrame(frame);return
+    }
     const dt=clamp((ms-last)/1000,0,.096);last=ms;t+=dt
     if(ready){ui.tickTour(dt);ui.tickWeather(ms)}
     player.update(dt,t,ready&&!ui.modal?controls.read():undefined)

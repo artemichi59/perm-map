@@ -1,3 +1,5 @@
+import {capture,composeShare,staging} from './postcard'
+import {composeReport,checkInbox} from './feedback'
 import {nextSky} from './weather'
 import {Atlas} from './map'
 import {Guide,measure} from './guide'
@@ -30,6 +32,15 @@ export class Interface{
     this.action=this.action.bind(this)
     this.saved=load('views',[]).filter(p=>p&&p.pose?.length===5&&p.pose.every(Number.isFinite)&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,100)
     shell();dock('fly');sunLabel(view)
+    if(staging){
+      const tag=document.createElement('span');tag.className='channelTag';tag.textContent='Тест'
+      document.querySelector('.brand').append(tag)
+    }
+    checkInbox()
+    let lastCheck=Date.now()
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden&&Date.now()-lastCheck>60000){lastCheck=Date.now();checkInbox()}
+    })
     this.guide=new Guide(this)
     this.atlas=new Atlas(city,player,$('mini'),$('atlas'),p=>this.pickMap(p))
     this.atlas.poster($('poster'))
@@ -58,7 +69,7 @@ export class Interface{
     document.addEventListener('keydown',e=>{
       if(!this.modal||e.code!=='Tab')return
       const el=$(this.modal==='guide'?'drawer':this.modal==='map'?'map':'panel')
-      const a=[...el.querySelectorAll('button,a,input,[tabindex="0"],summary')].filter(t=>t.offsetWidth&&!t.disabled)
+      const a=[...el.querySelectorAll('button,a,input,textarea,select,[tabindex="0"],summary')].filter(t=>t.offsetWidth&&!t.disabled)
       if(a.length&&(e.shiftKey?document.activeElement===a[0]:document.activeElement===a.at(-1))){(e.shiftKey?a.at(-1):a[0]).focus();e.preventDefault()}
     })
     this.setQuality(options.quality)
@@ -72,12 +83,18 @@ export class Interface{
   close(){
     $('drawer').hidden=$('panel').hidden=$('map').hidden=$('shade').hidden=$('fleet').hidden=$('more').hidden=true
     $('hud').inert=false
+    if(this.modal==='share'||this.modal==='report'){
+      $('still')?.remove()
+      this.dispatchPostcard=null
+      $('panel').replaceChildren()
+    }
     this.modal='';this.atlas.active=false
     document.body.classList.remove('expanded','dialog')
     if(document.activeElement?.closest('#ui'))document.activeElement.blur()
     this.controls?.clear()
   }
   open(k){
+    if(this.modal==='report'||this.modal==='share')this.close()
     this.controls?.clear()
     document.body.classList.remove('clean')
     $('fleet').hidden=$('more').hidden=$('toast').hidden=true
@@ -95,7 +112,16 @@ export class Interface{
       $('mapCard').hidden=true
       this.atlas.open(true);$('atlas').focus()
     }else if(g)this.guide.open(k==='search'?'places':k,k==='search')
-    else panel(this,k)
+    else if(k==='share'||k==='report'){
+      $('panel').className=k
+      const shot=capture(this)
+      const still=document.createElement('canvas')
+      still.id='still';still.width=shot.source.width;still.height=shot.source.height
+      still.getContext('2d').drawImage(shot.source,0,0)
+      $('view').after(still)
+      this.dispatchPostcard=(k==='share'?composeShare:composeReport)(this,shot)
+      $('panel').scrollTop=0
+    }else panel(this,k)
   }
   setQuality(n){
     this.options.quality=+n
@@ -168,6 +194,7 @@ export class Interface{
     const saved=this.saved.some(q=>same(p,q))
     el.innerHTML=`<div class="heading">
       <div class="placeText"><small>${esc(p.group==='spot'?p.caption:area.name)}</small><h3>${esc(p.title)}</h3></div>
+      ${!map?btn('report','feedback','Уточнить это место','close','',18):''}
       ${!map?'<button class="close '+(saved?'orange':'')+'" data-action="pin" aria-label="'+(saved?'Убрать из закладок':'Добавить в закладки')+'" title="Закладка">'+icon('save',19,saved)+'</button>':''}
       ${btn('dismiss','close','Закрыть','close','',19)}</div>
       <p>${esc(hint)}</p>
@@ -388,6 +415,8 @@ export class Interface{
         document.body.classList.toggle('clean')
         if(document.body.classList.contains('clean'))this.toast('H — вернуть интерфейс',1650)
         break
+      case 'share':case 'report':this.open(k);break
+      case 'capture':case 'mail':await this.dispatchPostcard?.(v);break
       case 'photo':await this.photo();break
       case 'screen':
         try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}

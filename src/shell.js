@@ -17,7 +17,8 @@ export function shell(){
           <button class="glass" id="sun" data-action="climate" aria-label="Время и погода" title="Время и погода (G)"></button>
           <div class="glass tools">
             ${btn('sound','mute','Звук (X)')}
-            ${btn('photo','camera','Сделать снимок (P)')}
+            ${btn('photo','camera','Сделать снимок (P)','quickPhoto')}
+            ${btn('share','share','Поделиться видом и снимком','shareButton','Поделиться',19)}
             ${btn('settings','settings','Настройки')}
           </div>
         </div>
@@ -50,6 +51,7 @@ export function shell(){
         <div id="dock" role="group" aria-label="Способ передвижения" class="glass"></div>
         <div class="moreTools">
           ${btn('routes','routes','Маршруты (R)','glass routes','Маршруты')}
+          ${btn('report','feedback','Поправка или отзыв','glass square feedbackButton','Обратная связь',21)}
           ${btn('help','help','Управление и сведения (F1)','glass square', '',22)}
         </div>
       </footer>
