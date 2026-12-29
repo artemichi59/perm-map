@@ -35,6 +35,33 @@ assert.doesNotMatch(ice.replace(/\/\/.*$/gm,''),/\b(clock|waves|wake|reflectionM
 assert.ok(waterShader.indexOf('return;',waterShader.indexOf('if(frost>.5){'))<waterShader.indexOf('float w=mix(waves'))
 const city=unzip(CITY)
 initData(CELLS,decodeHeight(HEIGHT),city.br)
+import {sites as fuelSites} from '../src/fuel-sites'
+import {stationsAt,canopyHeight} from '../src/forecourts'
+import {fillingStations} from '../src/fuel'
+let islands=0
+for(const [,id,,[x,z]] of fuelSites){
+  const q=stationsAt(x,z).find(r=>r.x===x&&r.z===z)
+  const c=cell(Math.floor(x/512),Math.floor(z/512))
+  const idx=new StreetIndex(nearby(x,z,110))
+  const g=new MeshBuilder()
+  fillingStations(c,g,0)
+  assert.ok(g.data()?.v.every(Number.isFinite))
+  for(const [j,u] of q.pumps.entries()){
+    const X=x+q.c*u,Z=z+q.s*u
+    assert.ok(idx.house(X,Z))
+    assert.ok(canopyHeight(q)-ground(X,Z)>4.6)
+    if(j)assert.ok(u-q.pumps[j-1]>4.79)
+    islands++
+  }
+  if(id===640735061||id===1106833162){
+    for(let v=-6;v<=6;v+=.25){
+      const X=x-q.s*v,Z=z+q.c*v
+      assert.ok(!idx.house(X,Z,1.37))
+      assert.ok(!drivingBlocked(idx,body({x:X,y:ground(X,Z),z:Z,a:q.a+Math.PI/2,k:0})))
+    }
+  }
+}
+console.log('Checked '+fuelSites.length+' forecourts and '+islands+' pump islands, drove through both sample stations')
 const view={camera:new THREE.PerspectiveCamera(),scene:new THREE.Scene(),high:true,season:'summer',light:'day',weather:'clear'}
 for(const p of crossings){
   let idx=new StreetIndex(nearby(...p.a,200))

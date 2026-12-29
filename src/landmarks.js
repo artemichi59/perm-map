@@ -585,6 +585,8 @@ import {irbitBuildings} from './houses'
 import {commerce} from './commerce'
 import {civic} from './civic'
 import {zakama} from './zakama'
+import {fillingStations} from './fuel'
+import {stationBuilding} from './forecourts'
 import {kuryaBuildings} from './kurya'
 const models={
   ...kuryaBuildings,
@@ -595,8 +597,9 @@ const models={
   24268029:circus,123312401:mosque,53155395:peterPaul,[-5991849]:towerHouse,
   [-13347535]:gribushin,78630738:soldatov,1101463435:permOne,1131075531:permTwo
 }
-export const isLandmark=id=>!!models[id]
+export const isLandmark=id=>!!models[id]||stationBuilding(id)
 export function customBuilding(g,b,d,level){
+  if(stationBuilding(d.id))return true
   const build=models[d.id]
   if(!build||level>2)return false
   build(g,b,d,level)
@@ -677,5 +680,6 @@ const monuments=[...parkSites,
   [1221,-2354,shoreLetters,2],[575,-1085,saltEars,1],[435,-1160,bear,1]
 ]
 export function specialSites(c,g,level){
+  fillingStations(c,g,level)
   for(const [x,z,make,lod] of monuments)if(level<=lod&&x>=c.x&&x<c.x+512&&z>=c.z&&z<c.z+512)make(g,x,ground(x,z),z,level)
 }

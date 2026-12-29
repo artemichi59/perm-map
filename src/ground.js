@@ -1,3 +1,4 @@
+import {forecourtPaint} from './forecourts'
 import {plantGeometry} from './forest'
 import {field,inMeadow} from './kurya'
 import {lasva,plantBoulevard} from './boulevard'
@@ -246,6 +247,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   estatePaths(ctx,occ,x,z)
   if(level<2)lanePaint(m,c,byType,local,index)
   if(streets)surfaces(ctx,occ,x,z,streets,level)
+  forecourtPaint(ctx,occ,x,z,streets)
   // A compact occlusion layer supplies contact shadows even beyond the directional maps.
   ctx.globalCompositeOperation='destination-out'
   for(const b of buildings){

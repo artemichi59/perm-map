@@ -9,6 +9,7 @@ import {divided,hash,rand,pick,clamp,TAU,nearby,ground,waterAt,along,length,inAr
 import {STONE,METAL,GLASS,WOOD,WINDOW,WHITE,LIGHT,RED,ROOF,GOLD,tint} from './mesh'
 import {graph,print} from './paint'
 import {lamp,freePole} from './infrastructure'
+import {stationBuilding} from './forecourts'
 import {buildingData} from './buildings'
 const charcoal=0x393d3d,white=0xf1ede3,silver=0xb8babc,steel=0x707477,glass=0x405e69,teal=0x2e7d78,red=0xcd4432,blue=0x367ca8,yellow=0xf2b633,wood=0xa97546
 const PI=Math.PI
@@ -266,7 +267,7 @@ export function town(c,g,local,level,index){
   }
   // Fill missing asphalt drives to apartment entrances when the nearest service road is clear.
   for(const b of c.b){
-    if([93418036,93417884,93418032,93418034].includes(b[0]))continue
+    if(stationBuilding(b[0])||[93418036,93417884,93418032,93418034].includes(b[0]))continue
     const t=buildingData(b)
     if(![2,3,4,6,7,9,12,14].includes(t.k)||t.w<15)continue
     const {x,z,a,w,d,id}=t

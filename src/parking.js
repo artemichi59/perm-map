@@ -12,13 +12,14 @@ const type=r=>r()<.50?0:r()<.47?1:r()<.94?2:3
 
 // Reserve actual rectangular car footprints, including overhang and the
 // corners closest to a footpath. Avoid external fences and stop aprons.
+import {forecourtAt} from './forecourts'
 export function parking(c,index,local,g,full,active){
   const parked=[],bays=[],occupied=new BodyGrid(),access=[]
   for(const tile of local)for(const [k,x,z] of tile.n){
     if((k===4||k===2||k===3)&&x>c.x-64&&x<c.x+576&&z>c.z-64&&z<c.z+576)access.push([x,z,k===4?10:6.4])
   }
   function car(x,z,a,k=0,w=null,lot=null,allowPlaza=false){
-    if(parked.length>=1200||clearEntrance(x,z)||!allowPlaza&&civicArea(x,z)||passage(x,z,null,1.6)!==null)return false
+    if(parked.length>=1200||forecourtAt(x,z,5.6)||clearEntrance(x,z)||!allowPlaza&&civicArea(x,z)||passage(x,z,null,1.6)!==null)return false
     if(index.house(x,z,1.21)||index.water(x,z)||index.closest(x,z,1.11,w=>true,'walls'))return false
     if(access.some(([u,v,r])=>Math.abs(u-x)<r&&Math.hypot(u-x,v-z)<r))return false
     if(active.some(([k,u,v])=>k===4&&Math.hypot(u-x,v-z)<7.17))return false

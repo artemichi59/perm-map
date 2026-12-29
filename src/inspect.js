@@ -1,3 +1,4 @@
+import {forecourtAt,canopyHeight} from './forecourts'
 import {Raycaster,Vector3} from 'three'
 import {ground,waterAt,coords,nearby,center,clamp,inArea,bounds,closest,nearestRoad} from './geo'
 import {buildingData} from './buildings'
@@ -5,6 +6,8 @@ import {highlights,spot,siteByOSM as sites} from './places'
 
 export const formatPosition=(x,z)=>coords(x,z).map(v=>v.toFixed(5)).join(', ')
 export function examine(x,z,cat,pad=1){
+  const station=forecourtAt(x,z)
+  if(station)return {title:station.name==='АЗС'?station.name:'АЗС '+station.name,x:station.x,z:station.z,sub:formatPosition(x,z),group:'coord',focusY:canopyHeight(station)+.81}
   const tiles=nearby(x,z,211)
   let house=null,best=pad
   for(const c of tiles)for(const b of c.b){

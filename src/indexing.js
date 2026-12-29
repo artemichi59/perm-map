@@ -1,3 +1,4 @@
+import {openCanopy,stationsAt} from './forecourts'
 import {portalID,throughPortal} from './zakam-plan'
 import {parkFences} from './park-layout'
 import {plazaGround,civicArea} from './precincts'
@@ -29,8 +30,12 @@ export class StreetIndex{
       }
     }
     for(const c of tiles){
+      for(const q of stationsAt(c.x,c.z)){
+        if(q.x<c.x||q.z<c.z||q.x>=c.x+512||q.z>=c.z+512)continue
+        for(const pad of q.obstacles)push(pad.box,pad,'houses')
+      }
       for(const b of c.b){
-        if(b[1]===15)continue
+        if(b[1]===15||openCanopy(b[0]))continue
         const bb=b.box||(b.box=bounds(b[5]))
         if(box&&(bb[0]>box[2]||bb[1]>box[3]||bb[2]<box[0]||bb[3]<box[1]))continue
         this.structures.push(b);push(bb,b,'houses')
