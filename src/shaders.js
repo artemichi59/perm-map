@@ -139,17 +139,24 @@ void main(){
   pos=(modelMatrix*vec4(p,1.)).xyz;
   nor=mat3(modelMatrix)*n;
   if((kind>=32 && kind<42)||kind==50){
-    // Upright trees keep their natural proportions. Above the canopy they tilt towards the sky.
-    vec3 V=normalize(cameraPosition-pos);
-    vec2 d=normalize(V.xz+vec2(.00001));
-    vec2 R=vec2(d.y,-d.x);
-    float tilt=clamp((V.y-.25)*1.21,0.,.86);
-    float u=uv.x-.5, v=uv.y-.54;
-    float sway=sin(clock*(1.15+normal.z)+normal.z*6.+position.x*.047)*wind;
-    pos.xz+=R*(u*normal.x+uv.y*uv.y*sway*.018*normal.y)-d*v*normal.y*tilt;
-    pos.y+=(.54+v*sqrt(1.-tilt*tilt))*normal.y;
-    nor=normalize(vec3(R.x*u*2.5+d.x*.58, v*2.7+.18,R.y*u*2.5+d.y*.58));
-    seed=normal.z;
+    if(seed==0.){
+      // Distant impostors share the view's horizontal axis. No per-root
+      // camera azimuth, and no division by the horizontal viewing distance.
+      vec2 R=vec2(viewMatrix[0][0],viewMatrix[2][0]);
+      vec2 d=vec2(-R.y,R.x);
+      float u=uv.x-.5, v=uv.y-.56;
+      pos.xz+=R*u*normal.x;
+      pos.y+=uv.y*normal.y;
+      nor=normalize(vec3(R.x*u*2.5+d.x*.58,v*2.7+.18,R.y*u*2.5+d.y*.58));
+      seed=normal.z;
+    }else{
+      bool top=seed>=256.&&seed<512.;
+      float phase=mod(seed,256.)/255.;
+      float bend=top?.68:uv.y*uv.y;
+      float sway=sin(clock*(1.15+phase)+phase*6.+position.x*.047)*wind;
+      pos.xz+=vec2(.093,.047)*sway*bend*(kind>=38?.35:1.);
+      seed=phase+(top?2.:seed>=512.?4.:0.);
+    }
   }
   gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(pos-cameraPosition),1.);
   if(kind==47)gl_Position.z-=gl_Position.w*.00000023;
@@ -320,12 +327,19 @@ vec3 glass(vec3 N,vec3 V,vec3 base,float v){
   return c*(.72+.38*v)+sunColor*pow(sat(dot(refl,sun)),53.)*.5;
 }
 vec4 leaf(){
-  return texture(plants,vec3(tc.x,1.-tc.y,float(kind==50?8:kind-32)));
+  float layer=kind==50?8.:float(kind-32);
+  bool top=seed>=2.&&seed<4.;
+  vec4 a=texture(plants,vec3(tc.x,1.-tc.y,top?10.+layer:layer));
+  if(top)a.a*=1.-smoothstep(.405,.481,length(tc-.5));
+  // The lower stem is modelled in the near ring. Don't double it in the card.
+  if(seed>=4.&&abs(tc.x-.5)<.035&&tc.y<(kind==36?.53:kind==35?.09:.339))a.a=0.;
+  return a;
 }
 vec2 fieldUV(){return (pos.xz-vec2(-28672.,-23040.))/vec2(57344.,41984.);}
 `
 export const depth=head+`
 void main(){
+  if(kind==50)discard;
   if(kind>=32 && kind<42&&leaf().a<.44)discard;
   frag=vec4(1.);
 }
@@ -355,17 +369,25 @@ void main(){
   if(tree||kind==50){
     vec4 a=leaf();
     if(a.a<.39)discard;
-    float y=tc.y;
+    bool top=seed>=2.&&seed<4.;
+    if(!top&&kind<40&&tc.y>.52&&tc.y>1.27+.675*V.y)discard;
+    float f=fract(seed);
+    float y=top?mix(.51,.845,sat(N.y)):tc.y;
     bool pine=kind==35||kind==36;
     bool grass=kind>=40;
     float branch=1.-step(a.r,a.g);
     vec3 tone=col;
-    if(!pine)tone=mix(col,mix(vec3(.78,.31,.085),vec3(.91,.69,.2),seed),autumn*(.7+.3*seed));
-    tone=mix(tone,vec3(.41,.31,.24),branch);
-    base=tone*(a.g*.99+.165+branch*.29);
+    if(!pine)tone=mix(col,mix(vec3(.78,.31,.085),vec3(.91,.69,.2),f),autumn*(.7+.3*f));
+    vec3 wood=kind==33?vec3(.88,.845,.776):pine?vec3(.539,.374,.262):vec3(.411,.321,.226);
+    base=mix(tone*(a.g*.92+.183),wood*(.53+.53*a.g),branch);
+    if(d<65.&&kind<40){
+      float grains=gray(detail(0,pos.xz*.69+pos.y*vec2(.553,.47)))-.52;
+      base*=1.+grains*.44*(1.-smoothstep(29.,65.,d));
+    }
     if(kind==50)base=col*(.97+a.g*.44);
     base=mix(base,vec3(.86,.89,.92),snow*smoothstep(.38,.89,a.g+.26*nor.y)*(.85-.68*branch));
     float lit=shade(pos,N);
+    if(top)lit=mix(lit,1.,.17);
     float glow=pow(sat(dot(V,sun)),4.)*.29;
     vec3 c=base*(ambient*vec3(1.,1.015,1.06)+sunColor*lit*(.19+.57*max(0.,dot(N,sun))+glow));
     c*=grass?.755+y*.36:.673+.37*smoothstep(.035,.85,y);
@@ -421,7 +443,14 @@ void main(){
     float tx;
     if(kind==14)tx=gray(detail(4,uv*.38))/.46;
     else if(kind==7)tx=gray(detail(6,uv*.17))/.396;
-    else if(kind==11)tx=gray(detail(7,uv*.65))/.33;
+    else if(kind==11){
+      vec2 bark=vec2(pos.x*.73+pos.z*.36,pos.y);
+      tx=gray(detail(7,bark*vec2(1.21,.61)))/.345;
+      if(col.r>.63){
+        float knots=smoothstep(.62,.82,noise(bark*vec2(6.,53.))+.12*noise(pos.xz*15.));
+        tx=(.99+(tx-1.)*.45)*(1.-.7*knots);
+      }else tx*=.78+.42*noise(bark*vec2(57.,4.));
+    }
     else if(kind==8)tx=gray(detail(1,uv*.14))/.35;
     else if(kind==6)tx=gray(detail(10,uv*.42))/.31;
     else tx=gray(detail(5,uv*.295))/.51;

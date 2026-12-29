@@ -12,7 +12,21 @@ import {infrastructure} from '../src/infrastructure'
 import {highlights,neighbourhoods} from '../src/places'
 import {createPark} from '../src/rides'
 import {mesh} from '../src/render'
-import {MeshBuilder} from '../src/mesh'
+import {MeshBuilder, BARK} from '../src/mesh'
+import {plantGeometry} from '../src/forest'
+for(const level of [0,1,2])for(const k of [0,1,2,3,4,5,6,7,18]){
+  const g=new MeshBuilder()
+  plantGeometry(g,30,10,11,k,12,8,0xaacc88,.439,level)
+  const {v,i}=g.data()
+  assert.ok(i.every(j=>j<v.length/10)&&v.every(Number.isFinite))
+  const code=j=>v[10*j+9]
+  const ids=Array.from({length:g.n},(_,j)=>code(j))
+  if(!level&&k<6)assert.ok(ids.includes(BARK))
+  // All close and intermediate crowns carry a world-space orientation.
+  if(level<2)assert.ok(ids.every(c=>c>=256||c===BARK))
+  if(level<2&&k!==18)assert.ok(ids.some(c=>c>=65536&&c<131072))
+  assert.ok(g.n<=56)
+}
 import {water as waterShader} from '../src/shaders'
 // The ice branch must finish before any wave normal, wake or live reflection.
 const ice=waterShader.split('if(frost>.5){')[1]?.split('return;')[0]

@@ -160,7 +160,7 @@ export function facades(size=768){
 
 // Local foliage silhouettes built from branching stems and small individually shaded leaves.
 export function foliage(size=512){
-  const n=10,ctx=canvas(size),pixels=new Uint8Array(n*size*size*4)
+  const n=18,ctx=canvas(size),pixels=new Uint8Array(n*size*size*4)
   const plant=(x,y,dx,dy,w,col)=>{
     ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke()
   }
@@ -174,7 +174,7 @@ export function foliage(size=512){
         const u=r()*TAU,radius=Math.sqrt(r())
         const px=x+Math.cos(u)*radius*w,py=y+Math.sin(u)*radius*h,light=clamp(tone+Math.cos(u+.9)*radius*.17+r()*.39-.2,.19,1)
         ctx.fillStyle='rgb('+Math.round(light*242)+','+Math.round(light*255)+','+Math.round(light*206)+')'
-        const a=r()*TAU,s=1.1+3.1*r()
+        const a=r()*TAU,s=.86+2.52*r()
         ctx.beginPath();ctx.ellipse(px,py,s*1.58,s,a,0,TAU);ctx.fill()
       }
     }
@@ -191,9 +191,31 @@ export function foliage(size=512){
         twig(x+dx,y+dy,angle,len*(.59+r()*.26),w*.61,depth-1)
       }
     }
-    if(k===8||k===9){
+    if(k>=10){
+      // From above the edge breaks down into irregular fans of boughs.
+      // Build darker outer sprays first, leaving gaps around their tips.
+      const fir=k===13,evergreen=fir||k===14
+      const rings=fir?6:4
+      for(let layer=0;layer<rings;layer++){
+        const scale=1-layer/rings
+        const count=Math.floor((fir?15:20)*scale)+6
+        for(let b=0;b<count;b++){
+          const a=(b+r()*.72)*TAU/count+layer*1.46
+          const dx=Math.cos(a),dy=Math.sin(a)
+          const radius=(fir?194+r()*44:151+r()*69)*scale
+          const span=(evergreen?14:23)+r()*(evergreen?13:16)
+          const shade=.91-.34*scale+.17*r()
+          for(let i=0;i<6;i++){
+            const offset=(r()-.5)*span*1.28
+            const dist=radius*(.44+.081*i+r()*.067)
+            leaves(256+dx*dist-dy*offset,256+dy*dist+dx*offset,span,span*(.72+r()*.53),evergreen?61:91,shade-.12+.046*i)
+          }
+        }
+      }
+      leaves(254,251,23,24,154,.956)
+    }else if(k===8||k===9){
       for(let j=0;j<290;j++){
-        const x=r()*480+16,y=505-r()*24,dx=(r()-.5)*167,dy=-(r()**1.65*330+40)
+        const x=(r()+r())*185+71,y=509-r()*21,dx=(r()-.5)*154,dy=-(r()**1.65*336+52)*(1-.62*Math.abs(x-256)/190)
         const light=80+r()*145
         plant(x,y,dx*.38,dy*.6,r()*5+1,'rgb('+light+','+light+','+light*.63+')')
         plant(x+dx*.38,y+dy*.6,dx*.62,dy*.4,r()*2.4+1,'rgb('+light+','+light+','+light*.68+')')
@@ -239,6 +261,7 @@ export function foliage(size=512){
       }
     }else{
       const tx=247+17*r(),ty=k===5?303:368
+      plant(256,ty+33,tx-256,-115,birch?9:13,birch?'#d4cbbc':'#665240')
       plant(256,513,tx-256,ty-513,birch?12:17,birch?'#e8e1d0':'#725a46')
       if(birch)for(let j=0;j<21;j++)plant(250+9*r(),365+145*r(),r()*8,1,2,'#63584c')
       for(let j=0;j<9;j++){

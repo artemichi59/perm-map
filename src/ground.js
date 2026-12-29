@@ -1,3 +1,4 @@
+import {plantGeometry} from './forest'
 import {field,inMeadow} from './kurya'
 import {lasva,plantBoulevard} from './boulevard'
 import {parkPads,wheel} from './park-layout'
@@ -6,7 +7,7 @@ import {irbitPoint,irbitName} from './street-types'
 import {civicSquares,civicArea} from './precincts'
 import {crossings,passage} from './crossings'
 import { divided, ground, T, hash, rand, clamp, pick, length, along, nearestRoad, waterLevel, foot, bounds, center, contains, TAU, bridgeY, roadY } from './geo'
-import { UP, WOOD, METAL, STONE, LIGHT, LEAF, ASPHALT, WHITE, ROOF, MeshBuilder, tint } from './mesh'
+import { UP, WOOD, METAL, STONE, LIGHT, ASPHALT, WHITE, ROOF, MeshBuilder, tint } from './mesh'
 
 function path(ctx,p,close=false) {
   ctx.moveTo(p[0],p[1])
@@ -286,9 +287,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
         dot(ctx,X,Z,h*.11,'rgba(0,0,0,.12)')
       }
     }
-    trees.reserve(4,6);trees.indices(trees.n)
-    const mat=LEAF+k
-    for(let j=0;j<4;j++)trees.vertex(X,y-.12,Z,w,h,phase,j===1||j===2?1:0,j<2?0:1,col,mat)
+    plantGeometry(trees,X,y-.12,Z,k,h,w,col,phase,level)
   }
   if(streets)for(const [cx,cz,a,w,d] of streets.flowers){
     const r=rand(hash(cx,cz))
