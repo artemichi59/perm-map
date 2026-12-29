@@ -1,4 +1,5 @@
 const icons={
+ mapOut:'<path d="M11 3 7.5 5 2 3v16l5.5 2 6-2 7 2v-9M7.5 5v16m6-10v8M15 3h6v6m0-6-8 8"/>',
  refresh:'M20 10a8 8 0 1 0-1 6m1-12v6h-6',
  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
  share:'<circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="m7.65 10.6 7.7-4.2m-7.7 7 7.7 4.2"/>',

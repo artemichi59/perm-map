@@ -1,4 +1,6 @@
-import {esc,icon,button as btn} from './icons'
+import {esc,icon} from './icons'
+import {btn} from './ui-button'
+import {tr,language} from './i18n'
 import {heading,$} from './shell'
 import {when,states,categories,makeId,viewLink} from './view-link'
 import {apiOrigin,reportImage,repin,label,staging,sharingOrigin} from './postcard'
@@ -33,7 +35,7 @@ async function api(path,data){
 function badge(on){
   const b=document.querySelector('.feedbackButton')
   b?.classList.toggle('hasMail',on)
-  if(b)b.title=on?'Есть новый ответ':'Поправка или отзыв'
+  if(b)b.title=tr(on?'Есть новый ответ':'Поправка или отзыв')
 }
 export function checkInbox(){
   if(!browserKey(false))return
@@ -42,11 +44,11 @@ export function checkInbox(){
 function title(){
   return heading('Обратная связь')+'<div class="inboxTabs">'+btn('mail:new','plus','Новое сообщение','','Написать',16)+btn('mail:mine','feedback','Мои сообщения','','Мои сообщения',16)+'</div><div id="mailBody"></div>'
 }
-const message=(body,admin,created)=>'<article class="note '+(admin?'author':'')+'"><small>'+(admin?'Команда проекта':'Вы')+' · '+when(created)+'</small><p>'+esc(body)+'</p></article>'
+const message=(body,admin,created)=>'<article class="note '+(admin?'author':'')+'"><small>'+(admin?tr('Команда проекта'):tr('Вы'))+' · '+when(created,language)+'</small><p>'+esc(body)+'</p></article>'
 
 export function composeReport(ui,shot){
   const panel=$('panel')
-  panel.setAttribute('aria-label','Обратная связь')
+  panel.setAttribute('aria-label',tr('Обратная связь'))
   panel.innerHTML=title()
   const el=$('mailBody')
   let draft='',category='map',attach=true,requestId=makeId(),ticket=0,thread=0,offset=0
@@ -65,12 +67,12 @@ export function composeReport(ui,shot){
     browserKey(true)
     el.innerHTML=`
       <div id="mailLocation"></div>
-      <div class="reportShot"><img id="mailShot" alt="Снимок игры. Нажмите, чтобы указать точку"><span>Нажмите на снимок, чтобы поставить метку</span></div>
-      <label class="switchPhoto"><input id="attach" type="checkbox" ${attach?'checked':''}>Приложить снимок игры</label>
-      <div class="pills reportTypes">${Object.entries(categories).map(([k,v])=>'<button data-action="mail:category-'+k+'" aria-pressed="'+(k===category)+'">'+v+'</button>').join('')}</div>
-      <textarea id="comment" maxlength="2000" rows="3" aria-label="Ваше сообщение" placeholder="Что здесь стоит изменить?"></textarea>
-      <p class="privacy">${staging?'Тестовая версия. ':''}Команда проекта увидит текст, точку, ракурс и выбранный снимок. Не указывайте личные данные. Ответ придёт в «Мои сообщения» в этом браузере. Переписка хранится до 180 дней после последнего изменения.</p>
-      ${persistent?'':'<p class="warn">Хранилище браузера недоступно. Ответы сохранятся только до перезагрузки.</p>'}
+      <div class="reportShot"><img id="mailShot" alt="${tr('Снимок игры. Нажмите, чтобы указать точку')}"><span>${tr('Нажмите на снимок, чтобы поставить метку')}</span></div>
+      <label class="switchPhoto"><input id="attach" type="checkbox" ${attach?'checked':''}>${tr('Приложить снимок игры')}</label>
+      <div class="pills reportTypes">${Object.entries(categories).map(([k,v])=>'<button data-action="mail:category-'+k+'" aria-pressed="'+(k===category)+'">'+tr(v)+'</button>').join('')}</div>
+      <textarea id="comment" maxlength="2000" rows="3" aria-label="${tr('Ваше сообщение')}" placeholder="${tr('Что здесь стоит изменить?')}"></textarea>
+      <p class="privacy">${staging?tr('Тестовая версия.')+' ':''}${tr('Команда проекта увидит текст, точку, ракурс и выбранный снимок. Не указывайте личные данные. Ответ придёт в «Мои сообщения» в этом браузере. Переписка хранится до 180 дней после последнего изменения.')}</p>
+      ${persistent?'':'<p class="warn">'+tr('Хранилище браузера недоступно. Ответы сохранятся только до перезагрузки.')+'</p>'}
       <p id="mailError" role="alert"></p>${btn('mail:send','send','Отправить сообщение','action full','Отправить',17)}`
     const field=$('comment'),send=el.querySelector('[data-action="mail:send"]')
     field.value=draft
@@ -78,37 +80,37 @@ export function composeReport(ui,shot){
     field.oninput()
     $('attach').onchange=e=>{attach=e.target.checked}
     $('mailShot').onclick=e=>{if(repin(ui,shot,e))preview()}
-    try{preview()}catch(e){$('mailError').textContent=e.message;attach=$('attach').checked=false}
+    try{preview()}catch(e){$('mailError').textContent=tr(e.message);attach=$('attach').checked=false}
     if(!matchMedia('(pointer:coarse)').matches)field.focus({preventScroll:true})
   }
   async function list(){
     const token=tab(false)
-    el.innerHTML='<p class="emptyMail">Загружаем переписку…</p>'
+    el.innerHTML='<p class="emptyMail">'+tr('Загружаем переписку…')+'</p>'
     try{
       const data=browserKey(false)?await api('reports?offset='+offset):{items:[]}
       if(!current(token))return
       if(!data.items.length&&!offset){
-        el.innerHTML='<div class="emptyMail">'+icon('feedback',34)+'<h3>Пока нет сообщений</h3><p>Здесь появятся ваши обращения и ответы команды. Открывайте их в этом же браузере.</p>'+btn('mail:new','plus','Написать','soft full','Написать',17)+'</div>'
+        el.innerHTML='<div class="emptyMail">'+icon('feedback',34)+'<h3>'+tr('Пока нет сообщений')+'</h3><p>'+tr('Здесь появятся ваши обращения и ответы команды. Открывайте их в этом же браузере.')+'</p>'+btn('mail:new','plus','Написать','soft full','Написать',17)+'</div>'
         return
       }
-      el.innerHTML=data.items.map(r=>`<button class="mailRow" data-action="mail:open-${r.id}"><div><strong>${esc(r.place)}</strong><small>${when(r.updated)}</small></div><span>${esc(r.message)}</span><small class="${r.seen_by_owner?'':'fresh'}">${r.seen_by_owner?states[r.status]:'Новый ответ'} · № ${r.id}</small></button>`).join('')+
+      el.innerHTML=data.items.map(r=>`<button class="mailRow" data-action="mail:open-${r.id}"><div><strong>${esc(r.place)}</strong><small>${when(r.updated,language)}</small></div><span>${esc(r.message)}</span><small class="${r.seen_by_owner?'':'fresh'}">${r.seen_by_owner?tr(states[r.status]):tr('Новый ответ')} · № ${r.id}</small></button>`).join('')+
         '<div class="shareRow">'+(offset?btn('mail:prev','back','Назад','soft','Назад',17):'')+(data.more?btn('mail:next','right','Далее','soft','Далее',17):'')+'</div>'
-    }catch(e){if(current(token))el.innerHTML='<p class="emptyMail">'+esc(e.message)+'</p>'+btn('mail:mine','','Повторить','soft full','Повторить')}
+    }catch(e){if(current(token))el.innerHTML='<p class="emptyMail">'+esc(tr(e.message))+'</p>'+btn('mail:mine','','Повторить','soft full','Повторить')}
   }
   async function conversation(id,sent=false){
     const token=tab(false)
     thread=id
-    el.innerHTML='<p class="emptyMail">Загружаем сообщение…</p>'
+    el.innerHTML='<p class="emptyMail">'+tr('Загружаем сообщение…')+'</p>'
     try{
       const {report:r,replies}=await api('reports/'+id)
       if(!current(token))return
       if(!r.seen_by_owner)api('reports/'+id+'/read',{}).then(checkInbox).catch(()=>{})
       el.innerHTML=`
-        ${sent?'<div class="accepted">'+icon('check',19)+'Отправлено. Ответ появится здесь.</div>':''}
-        <div class="conversationHead">${btn('mail:mine','back','Все сообщения','close','',20)}<div><strong>${esc(r.place)}</strong><small>№ ${id} · ${states[r.status]}</small></div><a href="${esc(viewLink(sharingOrigin,r.view))}" target="_blank" rel="noopener noreferrer" aria-label="Открыть место" title="Открыть место">${icon('pin',20)}</a></div>
-        ${r.has_image?'<img hidden id="myShot" alt="Приложенный снимок игры">':''}
+        ${sent?'<div class="accepted">'+icon('check',19)+''+tr('Отправлено. Ответ появится здесь.')+'</div>':''}
+        <div class="conversationHead">${btn('mail:mine','back','Все сообщения','close','',20)}<div><strong>${esc(r.place)}</strong><small>№ ${id} · ${tr(states[r.status])}</small></div><a href="${esc(viewLink(sharingOrigin,r.view))}" target="_blank" rel="noopener noreferrer" aria-label="${tr('Открыть место')}" title="${tr('Открыть место')}">${icon('pin',20)}</a></div>
+        ${r.has_image?'<img hidden id="myShot" alt="'+tr('Приложенный снимок игры')+'">':''}
         <div class="mailNotes">${message(r.message,false,r.created)}${replies.map(m=>message(m.message,m.admin,m.created)).join('')}</div>
-        <textarea id="replyText" maxlength="2000" rows="2" aria-label="Ваш ответ" placeholder="Добавить уточнение"></textarea><p id="mailError" role="alert"></p>
+        <textarea id="replyText" maxlength="2000" rows="2" aria-label="${tr('Ваш ответ')}" placeholder="${tr('Добавить уточнение')}"></textarea><p id="mailError" role="alert"></p>
         ${btn('mail:reply','send','Ответить','action full','Ответить',17)}`
       const field=$('replyText'),send=el.querySelector('[data-action="mail:reply"]')
       field.oninput=()=>{send.disabled=!field.value.trim()};field.oninput()
@@ -123,7 +125,7 @@ export function composeReport(ui,shot){
           img.src=url;img.hidden=false
         }).catch(()=>{})
       }
-    }catch(e){if(current(token))el.innerHTML='<p class="emptyMail">'+(sent?'Отправлено. ':'')+esc(e.message)+'</p>'+btn('mail:mine','','Все сообщения','soft full','Все сообщения')}
+    }catch(e){if(current(token))el.innerHTML='<p class="emptyMail">'+(sent?tr('Отправлено.')+' ':'')+esc(tr(e.message))+'</p>'+btn('mail:mine','','Все сообщения','soft full','Все сообщения')}
   }
   async function submit(reply){
     const field=$(reply?'replyText':'comment')
@@ -131,7 +133,7 @@ export function composeReport(ui,shot){
     const token=ticket,buttons=[...el.querySelectorAll('button'),...panel.querySelectorAll('.inboxTabs button')],enabled=buttons.filter(b=>!b.disabled)
     field.disabled=true;enabled.forEach(b=>b.disabled=true)
     const error=$('mailError')
-    error.textContent='Отправляем…'
+    error.textContent=tr('Отправляем…')
     const payload={requestId,message:field.value.trim()}
     try{
       if(!reply)Object.assign(payload,{place:shot.place,district:shot.district,view:shot.view,image:attach?reportImage(shot):null,category})
@@ -140,7 +142,7 @@ export function composeReport(ui,shot){
       if(!reply)draft=''
       if(current(token))conversation(id,true)
       else ui.toast('Сообщение отправлено')
-    }catch(e){if(current(token))error.textContent=e.message;else ui.toast(e.message)}
+    }catch(e){if(current(token))error.textContent=tr(e.message);else ui.toast(e.message)}
     finally{field.disabled=false;enabled.forEach(b=>b.disabled=false)}
   }
   write()

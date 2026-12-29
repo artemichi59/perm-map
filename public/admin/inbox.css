@@ -40,7 +40,7 @@ header{grid-column:1/-1;background:var(--ink);color:white;justify-content:space-
 nav{gap:20px}nav button{background:#ffffff12}nav a{font-size:13px}
 nav a:hover{color:#ffad91}
 nav button:hover{background:#ffffff24}
-aside{display:flex;flex-direction:column;border-right:1px solid var(--line);background:white;min-height:0}
+aside{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:white;min-height:0}
 .inboxHead{padding:21px 22px 14px;justify-content:space-between}
 .search{padding:10px 14px;margin:0 22px;background:var(--pale);color:var(--muted);border-radius:12px}
 .search input{min-width:0;flex:1;outline:none;color:var(--ink)}
@@ -64,7 +64,7 @@ time,small{font-size:12px;font-weight:500}
 .page{font-size:13px;padding:6px 16px;border-top:1px solid var(--line)}
 .page:empty{display:none}
 .muted{text-align:center;padding:45px 16px}
-#thread{min-height:0;position:relative;display:flex;flex-direction:column}
+#thread{min-width:0;min-height:0;position:relative;display:flex;flex-direction:column}
 .placeholder{margin:auto;max-width:405px;padding:25px;text-align:center}
 .placeholder>div{margin:0 auto 20px;width:70px;height:70px;display:grid;place-items:center;border-radius:22px;background:#ffe4d3;color:#dc4918}
 .placeholder p{color:var(--muted);margin:10px 0 21px}
@@ -85,7 +85,7 @@ select{font-size:13px;padding:9px 10px;border:1px solid #cfd9dd;border-radius:10
 .place button{padding:0;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .place a{font-size:13px;gap:6px}
 .place a:hover{text-decoration:underline}
-.place div{gap:20px}
+.place div{gap:16px;flex-wrap:wrap}
 #dialogue{padding:17px 0 23px;display:flex;flex-direction:column;gap:12px}
 article{max-width:86%;overflow-wrap:anywhere;align-self:flex-start;padding:13px 17px;background:white;border:1px solid var(--line);border-radius:4px 16px 16px 16px}
 article p{white-space:pre-wrap;line-height:1.6;margin-top:5px}
@@ -102,7 +102,7 @@ dialog button{position:absolute;top:6px;right:6px;border-radius:50%;font:26px Ar
 dialog::backdrop{background:#101920c9}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2;max-width:90%;font-size:13px;color:white;background:var(--ink);padding:14px 20px;border-radius:13px}
 @media(max-width:815px){
- .inbox{grid-template-columns:1fr;grid-template-rows:58px minmax(0,1fr)}
+ .inbox{grid-template-columns:minmax(0,1fr);grid-template-rows:58px minmax(0,1fr)}
  header{padding-inline:16px}
  nav{gap:13px}
  .channel{display:none}

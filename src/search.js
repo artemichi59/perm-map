@@ -1,3 +1,4 @@
+import {tr,countPlaces} from './i18n.js'
 import {districts,districtNames,neighbourhoods,highlights,spot,siteByOSM} from './places'
 import {inArea,bounds,locate,X0,X1,Z0,Z1,clamp,nearestRoad,ground,nearby,closest} from './geo'
 export const typeLabels=['Место','Микрорайон','Достопримечательность','Парк и отдых','Транспорт','Учреждение','Магазин или кафе','У воды','Объект','Улица']
@@ -89,11 +90,11 @@ export class Catalogue {
     return {d,area:p?.title||'',name:d>=0?districtNames[d]+' район':'Окрестности Перми'}
   }
   detail(p){
-    if(p.group==='district')return p.places.length+' мест'
-    if(p.group==='coord')return 'Координаты'
+    if(p.group==='district')return countPlaces(p.places.length)
+    if(p.group==='coord')return tr('Координаты')
     const d=p.district??(p.district=this.districtAt(p.x,p.z))
     const title=p.group==='area'?'Микрорайон':p.group==='spot'?'Вид на город':p.group==='address'?'Адрес':typeLabels[p.type]||'Место'
-    return title+' · '+(d>=0?districtNames[d]:'За городом')
+    return tr(title)+' · '+(d>=0?districtNames[d]:tr('За городом'))
   }
   resolve(id){return this.lookup.get(id)}
   search(input,x=0,z=0,limit=14){

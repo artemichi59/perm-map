@@ -1,3 +1,4 @@
+import {tr} from './i18n'
 import {X0,X1,Z0,Z1,T,bounds,clamp,cell,center,nearby,along,length,closest} from './geo'
 import {districts,neighbourhoods,highlights,districtNames} from './places'
 
@@ -264,7 +265,7 @@ export class Atlas{
       const A=80/s,P=Math.pow(10,Math.floor(Math.log10(A))),bar=(A/P>5?5:A/P>2?2:1)*P
       ctx.fillStyle=ink;ctx.textBaseline='bottom';ctx.font='700 11px Manrope';ctx.textAlign='center'
       ctx.strokeStyle='#fff';ctx.lineWidth=2.25
-      const tx=26+bar*s*.5,ty=h-38,t=bar>=1000?bar/1000+' км':bar+' м'
+      const tx=26+bar*s*.5,ty=h-38,t=bar>=1000?bar/1000+' '+tr('км'):bar+' '+tr('м')
       ctx.strokeText(t,tx,ty);ctx.fillText(t,tx,ty)
       ctx.fillRect(26,ty+2,bar*s,2);ctx.fillRect(26,ty-1,1.5,5);ctx.fillRect(26+bar*s,ty-1,1.5,5)
     }

@@ -1,5 +1,6 @@
 import {esc,icon,button as btn} from './icons'
 import {climates,weathers,seasons} from './render'
+import {tr,language,fixedLabels} from './i18n'
 import {modes} from './player'
 import {$,heading} from './shell'
 const timeIcon={gold:'sunset',dawn:'sunset',day:'sun',sunset:'sunset',dusk:'moon',night:'moon'}
@@ -7,15 +8,15 @@ const seasonIcon={summer:'sun',autumn:'leaf',winter:'snow'}
 const skyIcon={clear:'sun',cloud:'cloud',mist:'mist',rain:'rain',storm:'storm',snow:'snow'}
 export function sunLabel(v){
   const i=v.weather==='clear'?timeIcon[v.light]:skyIcon[v.weather]
-  $('sun').title=climates[v.light].label+' · '+weathers[v.weather]+' · '+seasons[v.season]
-  $('sun').innerHTML=icon(i,20)+'<span>'+climates[v.light].label+'</span>'+icon('down',15)
+  $('sun').title=[climates[v.light].label,weathers[v.weather],seasons[v.season]].map(tr).join(' · ')
+  $('sun').innerHTML=icon(i,20)+'<span>'+tr(climates[v.light].label)+'</span>'+icon('down',15)
 }
 function group(name,items,current,icons){
   return '<div class="pills">'+Object.entries(items).map(([k,o])=>{
     const label=typeof o==='string'?o:o.label
     const pressed=String(current)===k
     const sky=name==='light'?'<i class="swatch '+k+'"></i>':icons?.[k]?icon(icons[k],19):''
-    return '<button data-action="'+name+':'+k+'" aria-pressed="'+pressed+'">'+sky+label+'</button>'
+    return '<button data-action="'+name+':'+k+'"'+(name==='language'?' lang="'+k+'"':'')+' aria-pressed="'+pressed+'">'+sky+label+'</button>'
   }).join('')+'</div>'
 }
 const smallTitle=txt=>'<h3 class="sub">'+txt+'</h3>'
@@ -34,6 +35,7 @@ function slider(k,title,val,from,to,step,unit='%'){
 function settings(ui){
   const v=ui.view,o=ui.options
   return heading('Настройки')+
+    choices('language','Язык интерфейса',{ru:'Русский',en:'English'},language)+
     choices('quality','Детализация',{0:'Базовая',1:'Высокая',2:'Ультра'},o.quality)+
     choices('traffic','Транспорт',{off:'Выкл.',low:'Меньше',on:'Обычно'},!o.traffic?'off':o.traffic<1?'low':'on')+
     choices('people','Прохожие',{off:'Выкл.',low:'Меньше',on:'Обычно'},!o.people?'off':o.people<1?'low':'on')+
@@ -56,7 +58,7 @@ function help(){
 }
 function about(){
   return heading('Пермь на Каме')+`<div class="about">
-    <p>Интерактивная прогулка по семи районам и окрестностям Перми. Все данные и модели загружаются с этого устройства. Закладки сохраняются в вашем браузере.</p>
+    <p>Интерактивная прогулка по семи районам и окрестностям Перми. Закладки и настройки сохраняются в этом браузере. Через форму обратной связи можно отправить команде координаты и снимок игры.</p>
     <h3>Из чего собран город</h3>
     <p>По контурам зданий, улиц, дворов и берегов программа строит объёмную модель. В городской черте представлено 66 928 строений. Для 17 642 из них указана высота или этажность. Остальные высоты рассчитаны приблизительно.</p>
     <p>Архитектурные детали, вывески и цвет фасадов воссозданы художественно. Микрорайоны отмечены ориентировочно. Люди, транспорт, погода и время суток смоделированы. Расписание транспорта условное.</p>
@@ -72,6 +74,7 @@ export function panel(ui,type){
   p.hidden=false
   p.className=type
   p.innerHTML=type==='climate'?weather(ui.view,ui.options.cycle):type==='help'?help():type==='about'?about():settings(ui)
+  fixedLabels(p)
   p.setAttribute('aria-label',p.querySelector('h2').textContent)
   p.scrollTop=pos;p.querySelector('.close').focus({preventScroll:true})
 }

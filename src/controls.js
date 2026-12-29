@@ -33,7 +33,7 @@ export class Controls{
       if(k==='Escape'){action('escape');clear();return}
       if(e.target.matches('input,textarea,select,[contenteditable]'))return
       if(ui.modal&&k!=='KeyM'&&k!=='KeyH'&&k!=='Slash'&&k!=='KeyP')return
-      if(e.target.matches('button')&&(k==='Space'||k==='Enter'))return
+      if(e.target.matches('button,a[href]')&&(k==='Space'||k==='Enter'))return
       if(digits[k]&&!e.repeat){e.preventDefault();action('mode',digits[k]);return}
       const shortcut={KeyM:'map',KeyP:'photo',KeyH:'hide',KeyF:'screen',KeyT:'cycleTime',KeyG:'climate',KeyR:'routes',KeyV:'view',KeyN:'north',KeyK:'search',KeyB:'save',KeyX:'sound',KeyE:'interact',KeyL:'home',Slash:e.shiftKey?'help':'search',F1:'help',Backquote:'stats'}[k]
       if(shortcut){

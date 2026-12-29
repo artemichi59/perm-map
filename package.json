@@ -15,7 +15,7 @@
   "name": "perm-on-kama",
   "version": "1.0.0",
   "scripts": {
-    "test": "node tools/check-inbox.mjs && node tools/grades.mjs --check && node --enable-source-maps tools/check.mjs",
+    "test": "node tools/check-ui.mjs && node tools/check-inbox.mjs && node tools/grades.mjs --check && node --enable-source-maps tools/check.mjs",
     "build": "node tools/build.mjs",
     "start": "node tools/serve.mjs",
     "dev": "node tools/inbox-access.mjs local && wrangler dev --local --env test --ip 127.0.0.1 --port 8787",

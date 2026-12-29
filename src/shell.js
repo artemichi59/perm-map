@@ -1,4 +1,5 @@
 import {esc,icon,button as btn} from './icons'
+import {tr,fixedLabels} from './i18n'
 import {modes} from './player'
 export const $=id=>document.getElementById(id)
 const copyright='<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>'
@@ -37,9 +38,12 @@ export function shell(){
         ${btn('view','view','Сменить вид (V)','glass square changeView')}
       </div>
       <div id="corner">
+        <div class="miniTools">
         <button id="miniFrame" aria-label="Открыть карту (M)" data-action="map" title="Карта города (M)">
           <canvas id="mini"></canvas><i>${icon('expand',16)}</i>
         </button>
+        <a id="googleMaps" target="_blank" rel="noopener noreferrer" aria-label="Открыть текущую позицию в Google Maps" title="Открыть текущую позицию в Google Maps">${icon('mapOut',17)}<span>Google Maps</span></a>
+        </div>
         <button id="location" data-action="here" aria-label="Подробнее об этом месте">
           <span id="district"></span>
           <strong id="area"></strong>
@@ -60,9 +64,9 @@ export function shell(){
       <div id="more" class="pop glass" hidden></div>
       <div id="fleet" class="pop glass" role="group" aria-label="Выбор трамвая или поезда" hidden></div>
       <div id="trip" class="glass" hidden></div>
+      <div id="aim" hidden></div>
       <div id="card" class="glass" hidden></div>
       <div id="cue" hidden></div>
-      <div id="aim" hidden></div>
     </div>
     ${btn('hide','view','Показать интерфейс (H)','glass square restore')}
     <div id="shade" hidden></div>
@@ -87,19 +91,20 @@ export function shell(){
     <div id="toast" class="glass" role="status" aria-live="polite" hidden></div>
     <div id="flash"></div>
   `
+  return fixedLabels($('ui'))
 }
 export function dock(mode){
   let front=['fly','walk','drive','boat','tram']
   if(!front.includes(mode))front[4]=mode
   const create=(k,expanded)=>{
-    const m=modes[k]
+    const m=modes[k],name=tr(m.label)
     if(k===mode&&(mode==='tram'||mode==='train')){
-      return '<button data-action="fleet" aria-pressed="true" aria-controls="fleet" aria-label="'+m.label+' · Сменить вагон или поезд" title="Выбрать трамвай или поезд">'+icon(m.icon,22)+'<span>'+m.label+'</span>'+icon('down',15)+'</button>'
+      return '<button data-action="fleet" aria-pressed="true" aria-controls="fleet" aria-label="'+name+' · '+tr('Сменить вагон или поезд')+'" title="'+tr('Выбрать трамвай или поезд')+'">'+icon(m.icon,22)+'<span>'+name+'</span>'+icon('down',15)+'</button>'
     }
-    const title=esc(m.label)+' ('+m.key+')'
-    return '<button data-action="mode:'+k+'" aria-pressed="'+(k===mode)+'" aria-label="'+title+'" title="'+title+'">'+icon(m.icon,22)+'<span>'+esc(m.label)+'</span>'+(expanded?key(m.key):'')+'</button>'
+    const title=esc(name)+' ('+m.key+')'
+    return '<button data-action="mode:'+k+'" aria-pressed="'+(k===mode)+'" aria-label="'+title+'" title="'+title+'">'+icon(m.icon,22)+'<span>'+esc(name)+'</span>'+(expanded?key(m.key):'')+'</button>'
   }
-  $('dock').innerHTML=front.map(k=>create(k,false)).join('')+btn('more','more','Другие способы передвижения')
+  $('dock').innerHTML=front.map(k=>create(k,false)).join('')+btn('more','more',tr('Другие способы передвижения'))
   $('more').innerHTML=Object.keys(modes).filter(k=>!front.includes(k)).map(k=>create(k,true)).join('')
   document.body.dataset.mode=mode
   document.querySelector('#touch [data-hold="Space"]').innerHTML=icon(['drive','boat','skate'].includes(mode)?'pause':'lift')
@@ -122,9 +127,10 @@ export function fleetMenu(ride){
       (img?'<img alt="" src="'+img+'">':icon(i<4?'tram':'train'))+
       '<span>'+title+'<small>'+caption+'</small></span>'+(active?icon('check',18):model==='5876'?icon('snow',17):'')+'</button>'
   }).join('')
+  fixedLabels(panel)
   panel.hidden=false
 }
 export function heading(title,action='escape'){
-  return '<div class="heading"><h2>'+esc(title)+'</h2>'+btn(action,'close','Закрыть','close')+'</div>'
+  return '<div class="heading"><h2>'+esc(tr(title))+'</h2>'+btn(action,'close',tr('Закрыть'),'close')+'</div>'
 }
 export function titleIcon(a){return ({area:'pin',district:'map',street:'routes',address:'home',spot:'camera',saved:'save'})[a.group]||'pin'}

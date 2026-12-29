@@ -1,7 +1,9 @@
 import {viewLink,coordinates} from './view-link'
 import {pickSite} from './inspect'
 import {climates,weathers} from './render'
-import {button as btn,esc,icon} from './icons'
+import {esc,icon} from './icons'
+import {btn} from './ui-button'
+import {tr} from './i18n'
 import {heading,$} from './shell'
 
 const round=(n,d=2)=>Number(n.toFixed(d))
@@ -40,7 +42,7 @@ export function capture(ui){
   const pose=[round(x),round(z),round(Math.max(0,alt)),round(Math.atan2(Math.sin(angle),Math.cos(angle)),5),round(tilt,5)]
   const {light,weather,season}=r
   const view={pose,fov:round(player.fov),light,weather,season}
-  const shot={source,view,caption:climates[light].label+' · '+weathers[weather],selected:false}
+  const shot={source,view,caption:tr(climates[light].label)+' · '+tr(weathers[weather]),selected:false}
   setPoint(ui,shot,ui.selected||ui.focusView(),null)
   if(ui.selected){
     shot.selected=true
@@ -111,14 +113,14 @@ export function label(shot){
 export function composeShare(ui,shot){
   const el=$('panel')
   const url=viewLink(sharingOrigin,shot.view,shot.selected)
-  const text='Пермь в 3D · '+shot.place
+  const text=tr('Пермь в 3D')+' · '+shot.place
   const encoded=encodeURIComponent(url)
   const caption=encodeURIComponent(text)
   const native=!!navigator.share
-  el.setAttribute('aria-label','Поделиться')
+  el.setAttribute('aria-label',tr('Поделиться'))
   el.innerHTML=heading('Поделиться')+`
     <div class="shotFrame" id="sharePhoto"></div>${label(shot)}
-    <label class="switchPhoto"><input id="printCaption" type="checkbox" checked>Подпись на снимке</label>
+    <label class="switchPhoto"><input id="printCaption" type="checkbox" checked>${tr('Подпись на снимке')}</label>
     <div class="shareRow">
       ${btn('capture:link','link','Скопировать ссылку на этот вид','action','Копировать ссылку',18)}
       ${native?btn('capture:native','share','Поделиться снимком и ссылкой','soft','Поделиться',17):''}
@@ -127,13 +129,13 @@ export function composeShare(ui,shot){
       ${btn('capture:save','download','Скачать снимок PNG','soft','Скачать PNG',17)}
       ${navigator.clipboard?.write&&window.ClipboardItem?btn('capture:image','copy','Копировать снимок','soft','Копировать фото',17):''}
     </div>
-    <input id="copyManually" readonly hidden aria-label="Ссылка на этот вид" value="${esc(url)}">
+    <input id="copyManually" readonly hidden aria-label="${tr('Ссылка на этот вид')}" value="${esc(url)}">
     <div class="outbound">
       <a target="_blank" rel="noopener noreferrer" href="https://t.me/share/url?url=${encoded}&amp;text=${caption}">Telegram</a>
-      <a target="_blank" rel="noopener noreferrer" href="https://vk.com/share.php?url=${encoded}&amp;title=${caption}">ВКонтакте</a>
+      <a target="_blank" rel="noopener noreferrer" href="https://vk.com/share.php?url=${encoded}&amp;title=${caption}">${tr('ВКонтакте')}</a>
       <a target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${caption}%20${encoded}">WhatsApp</a>
     </div>
-    <p class="privacy">По ссылке откроется этот ракурс с той же погодой и временем суток. Снимок остаётся на вашем устройстве.</p>`
+    <p class="privacy">${tr('По ссылке откроется этот ракурс с той же погодой и временем суток. Снимок остаётся на вашем устройстве.')}</p>`
   let canvas,file
   const preview=()=>{
     canvas=$('printCaption').checked?framed(shot):shot.source

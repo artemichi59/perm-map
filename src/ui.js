@@ -1,3 +1,4 @@
+import {mapsLink} from './view-link'
 import {capture,composeShare,staging} from './postcard'
 import {composeReport,checkInbox} from './feedback'
 import {nextSky} from './weather'
@@ -10,7 +11,9 @@ import {highlights,tours,startPose,spot,districts,neighbourhoods} from './places
 import {coords,ground,clamp,mix,waterAt} from './geo'
 import {$,dock,shell,heading,titleIcon,fleetMenu} from './shell'
 import {panel,sunLabel} from './panels'
-import {esc,icon,button as btn} from './icons'
+import {esc,icon} from './icons'
+import {btn} from './ui-button'
+import {tr,language,setLanguage} from './i18n'
 import {examine,pickSite,formatPosition,positionPin} from './inspect'
 const store=(k,value)=>{
   try{localStorage.setItem('perm1.'+k,JSON.stringify(value));return true}catch{return false}
@@ -31,9 +34,9 @@ export class Interface{
     this.selected=null;this.tour=null;this.mark=null
     this.action=this.action.bind(this)
     this.saved=load('views',[]).filter(p=>p&&p.pose?.length===5&&p.pose.every(Number.isFinite)&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,100)
-    shell();dock('fly');sunLabel(view)
+    this.updateLabels=shell();dock('fly');sunLabel(view)
     if(staging){
-      const tag=document.createElement('span');tag.className='channelTag';tag.textContent='Тест'
+      const tag=document.createElement('span');tag.className='channelTag';tag.textContent=tr('Тест')
       document.querySelector('.brand').append(tag)
     }
     checkInbox()
@@ -45,6 +48,11 @@ export class Interface{
     this.atlas=new Atlas(city,player,$('mini'),$('atlas'),p=>this.pickMap(p))
     this.atlas.poster($('poster'))
     this.showInfo()
+    // Read the exact current position at activation, even on a fast-moving train.
+    const mapLink=$('googleMaps')
+    const syncPoint=()=>mapLink.href=mapsLink(player.x,player.z)
+    mapLink.addEventListener('pointerdown',syncPoint)
+    mapLink.addEventListener('click',syncPoint)
     $('shade').addEventListener('click',()=>this.close())
     document.addEventListener('click',e=>{
       const b=e.target.closest('button[data-action]')
@@ -76,7 +84,7 @@ export class Interface{
   }
   toast(msg,duration=2600){
     const el=$('toast')
-    el.hidden=false;el.textContent=msg
+    el.hidden=false;el.textContent=tr(msg)
     clearTimeout(this.toastId);this.toastId=setTimeout(()=>el.hidden=true,duration)
   }
   persist(){store('settings',this.options)}
@@ -189,18 +197,21 @@ export class Interface{
   card(p,map=false){
     const el=$(map?'mapCard':'card')
     const area=this.cat.region(p.x,p.z)
-    const hint=p.story||p.sub||[area.area===p.title?'':area.area,formatPosition(p.x,p.z)].filter(Boolean).join(' · ')
+    const hint=tr(p.story)||p.sub?.split(' · ').map(part=>part.replace(/^Этажей в модели — /,tr('Этажей в модели — ')).replace(/^(\d{4}) г\.$/,language==='en'?'$1':'$&')).join(' · ')||[area.area===p.title?'':area.area,formatPosition(p.x,p.z)].filter(Boolean).join(' · ')
+    const point=p.hit||p
+    const mapTitle=tr('Открыть место в Google Maps')
     const through=map?'mapGo':'visit'
     const saved=this.saved.some(q=>same(p,q))
     el.innerHTML=`<div class="heading">
-      <div class="placeText"><small>${esc(p.group==='spot'?p.caption:area.name)}</small><h3>${esc(p.title)}</h3></div>
+      <div class="placeText"><small>${esc(p.group==='spot'?tr(p.caption):area.name)}</small><h3>${esc(p.generic?tr(p.title):p.title)}</h3></div>
       ${!map?btn('report','feedback','Уточнить это место','close','',18):''}
-      ${!map?'<button class="close '+(saved?'orange':'')+'" data-action="pin" aria-label="'+(saved?'Убрать из закладок':'Добавить в закладки')+'" title="Закладка">'+icon('save',19,saved)+'</button>':''}
+      ${!map?'<button class="close '+(saved?'orange':'')+'" data-action="pin" aria-label="'+(saved?tr('Убрать из закладок'):tr('Добавить в закладки'))+'" title="'+tr('Закладка')+'">'+icon('save',19,saved)+'</button>':''}
       ${btn('dismiss','close','Закрыть','close','',19)}</div>
       <p>${esc(hint)}</p>
       <div class="actions">
         ${btn(through,'fly','Перейти к месту','action',map?'Перейти':p.group==='spot'?'Лучший ракурс':'Вид сверху',17)}
         ${p.water?btn('sail','boat','На катере','soft','На катере',17):btn('onFoot','walk','Подойти пешком','soft','Пешком',17)}
+        <a class="soft mapOut" href="${esc(mapsLink(point.x,point.z))}" target="_blank" rel="noopener noreferrer" title="${mapTitle}" aria-label="${mapTitle}">${icon('mapOut',18)}</a>
         ${btn('copy','copy','Скопировать координаты','soft copyCoords','',17)}
       </div>`
     el.hidden=false
@@ -230,18 +241,20 @@ export class Interface{
     this.current=loc
     const name=loc?.title||(water!==null&&water===18.5?'Камское водохранилище':water===0?'Кама':street?.w[3]||area.area||'Пермь')
     const v=p.mode==='fly'||p.mode==='glide'
-    const wh=v?'↑ '+Math.round(Math.max(0,p.altitude))+' м':p.mode==='walk'?'Пешком':p.mode==='roof'?'На крыше':modes[p.mode].label
-    const pace=p.speed>.67?' · '+Math.round(p.speed*3.6)+' км/ч':''
+    const wh=v?'↑ '+Math.round(Math.max(0,p.altitude))+' '+tr('м'):tr(modes[p.mode].label)
+    const pace=p.speed>.67?' · '+Math.round(p.speed*3.6)+' '+tr('км/ч'):''
     const ride=p.ride
     const details=ride?[
-      ['district',ride.label+(ride.model==='452'||ride.model==='freight'?'':'  ·  '+ride.route)],
+      ['district',tr(ride.label)+(ride.model==='452'||ride.model==='freight'?'':'  ·  '+ride.route)],
       ['area',ride.model==='452'||ride.model==='freight'?name:ride.nextStop],
-      ['speed',(ride.at?'Остановка':ride.destination)+(ride.v>.15?' · '+Math.round(ride.v*3.6)+' км/ч':'')]
+      ['speed',(ride.at?tr('Остановка'):ride.destination)+(ride.v>.15?' · '+Math.round(ride.v*3.6)+' '+tr('км/ч'):'')]
     ]:[['district',area.name],['area',name],['speed',wh+pace]]
     for(const [k,t] of details){
       const el=$(k)
       if(el.textContent!==t)el.textContent=t
     }
+    const url=mapsLink(x,z)
+    if($('googleMaps').href!==url)$('googleMaps').href=url
     $('location').title=name+' · '+area.name
   }
   rescan(){
@@ -291,13 +304,16 @@ export class Interface{
     const p=t.route.places[i]
     this.visit(p,false,true)
     t.pose=this.player.pose;t.ready=false
-    const area=this.cat.region(p.x,p.z)
+    this.renderTrip()
+  }
+  renderTrip(){
+    const t=this.tour,i=t.i,p=t.route.places[i],area=this.cat.region(p.x,p.z)
     $('trip').hidden=false
-    $('trip').innerHTML=`<div class="tripTop"><span>${esc(t.route.name)}   ·   ${i+1} / ${t.route.places.length}</span>
+    $('trip').innerHTML=`<div class="tripTop"><span>${esc(tr(t.route.name))}   ·   ${i+1} / ${t.route.places.length}</span>
       ${btn('exitTour','close','Завершить маршрут','close','',18)}</div>
-      <div class="tripBody"><div><h3>${esc(p.title)}</h3><p>${esc(p.story||area.name)}</p></div>
+      <div class="tripBody"><div><h3>${esc(p.title)}</h3><p>${esc(tr(p.story)||area.name)}</p></div>
       <div class="tripKeys">${btn('prev','back','Предыдущая остановка','close','',19)}
-      ${btn('play',t.paused?'start':'pause',t.paused?'Продолжить':'Пауза','play','',18)}
+      ${btn('play',t.paused?'start':'pause',t.paused?tr('Продолжить'):tr('Пауза'),'play','',18)}
       ${btn('next','right','Следующая остановка','close','',19)}</div></div>
       <div class="tripLine"><i></i></div>`
     document.body.classList.add('tour')
@@ -344,7 +360,7 @@ export class Interface{
     a.download=title+' — '+new Date().toISOString().replaceAll(':','-').slice(0,19)+'.png'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-    this.toast('Снимок PNG · '+c.width+' × '+c.height)
+    this.toast(tr('Снимок PNG')+' · '+c.width+' × '+c.height)
   }
   async action(k,v){
     const p=this.player,modal=this.modal
@@ -397,7 +413,7 @@ export class Interface{
       case 'save':this.save();break
       case 'copy':{
         const q=this.atlas.active?this.atlas.place:this.selected
-        const s=formatPosition(q.x,q.z)
+        const point=q.hit||q,s=formatPosition(point.x,point.z)
         try{await navigator.clipboard.writeText(s);this.toast('Координаты скопированы')}
         catch{this.toast(s,5400)}
         break
@@ -426,6 +442,20 @@ export class Interface{
         const a=Object.keys(climates)
         this.environment('light',a[(a.indexOf(this.view.light)+1)%a.length]);break
       }
+      case 'language':{
+        setLanguage(v)
+        this.updateLabels();this.guide.updateLabels()
+        const tag=document.querySelector('.channelTag')
+        if(tag)tag.textContent=tr('Тест')
+        const inbox=document.querySelector('.feedbackButton')
+        if(inbox?.classList.contains('hasMail'))inbox.title=tr('Есть новый ответ')
+        dock(p.mode);sunLabel(this.view);this.showInfo()
+        if(this.selected)this.card(this.selected)
+        if(this.tour)this.renderTrip()
+        panel(this,'settings')
+        $('panel').querySelector('[lang="'+language+'"]')?.focus({preventScroll:true})
+        break
+      }
       case 'quality':case 'people':case 'traffic':
         if(k==='quality')this.setQuality(+v)
         else this.options[k]=v==='off'?0:v==='low'?.47:1
@@ -442,7 +472,7 @@ export class Interface{
       case 'exitTour':this.stopTour();break
       case 'play':{
         const a=this.tour.paused=!this.tour.paused,b=$('trip').querySelector('.play')
-        b.innerHTML=icon(a?'start':'pause',18);b.title=a?'Продолжить':'Пауза';b.setAttribute('aria-label',b.title);break
+        b.innerHTML=icon(a?'start':'pause',18);b.title=a?tr('Продолжить'):tr('Пауза');b.setAttribute('aria-label',b.title);break
       }
       case 'sound':{
         try{

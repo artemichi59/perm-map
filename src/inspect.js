@@ -19,14 +19,14 @@ export function examine(x,z,cat,pad=1){
     const {x:a,z:b,top,extra}=buildingData(house)
     const known=sites[id]?spot(sites[id]):cat.features.get(id)
     const title=known?.group==='spot'?known.title:ad||name||known?.title||'Здание'
-    return {...known,group:known?.group||'address',title,x:a,z:b,ref:id,sub:[known?.group==='spot'?ad:name,n?('Этажей в модели — '+n):null,year>1300&&year<=2026?year+' г.':''].filter(t=>t&&t!==title).join(' · '),focusY:top+extra}
+    return {...known,group:known?.group||'address',generic:!known?.title&&!ad&&!name,title,x:a,z:b,ref:id,sub:[known?.group==='spot'?ad:name,n?('Этажей в модели — '+n):null,year>1300&&year<=2026?year+' г.':''].filter(t=>t&&t!==title).join(' · '),focusY:top+extra}
   }
   const area=cat.nearest(x,z,highlights,13)
   if(area)return area
   const street=nearestRoad(x,z,32,w=>w[3]&&w[0]!==9,tiles)
   const water=waterAt(x,z)
   const title=street&&(water===null||street.w[5]!==-1)?street.w[3]:water===0?'Кама':water===18.5?'Камское водохранилище':water!==null?'У воды':'Точка на карте'
-  return {title,x,z,group:'coord',water:water!==null,sub:formatPosition(x,z)}
+  return {title,x,z,generic:!street&&water!==0&&water!==18.5,group:'coord',water:water!==null,sub:formatPosition(x,z)}
 }
 export function pickSite(ui,px,py){
   const {view,world,cat}=ui,c=view.canvas.getBoundingClientRect()

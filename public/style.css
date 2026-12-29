@@ -71,6 +71,14 @@ header .right,.moreTools{gap:10px}
 .zoom::after{content:"";position:absolute;background:#ffffff26;left:11px;right:11px;height:1px;top:50%}
 [data-mode=fly] .changeView{display:none}
 #corner{position:absolute;left:var(--pad);bottom:var(--bottom);display:flex;gap:17px;align-items:flex-end}
+.miniTools{position:relative}
+#googleMaps,.mapOut{display:inline-flex;align-items:center;justify-content:center;color:#fff;text-decoration:none}
+#googleMaps{position:absolute;bottom:8px;left:8px;background:#242d35e6;border-radius:9px;padding:5px;gap:4px;min-height:26px}
+#googleMaps span{font-size:10px;font-weight:700;letter-spacing:-.15px;padding-right:2px}
+#googleMaps:focus-visible,#googleMaps:hover{background:#141d24}
+.mapOut{min-width:39px;padding:0}
+@media(max-width:1020px),(max-height:545px){#googleMaps span{display:none}}
+@media(pointer:coarse){#googleMaps{min-height:32px;min-width:32px}}
 #miniFrame{width:clamp(144px,12vw,192px);height:clamp(105px,9vw,136px);position:relative;display:block;border-radius:21px;overflow:hidden;background:#eee8dc;box-shadow:0 6px 30px #0002,0 1px 3px #0002}
 #miniFrame:after{position:absolute;inset:0;content:"";border:3px solid #fffc;border-radius:inherit;box-shadow:inset 0 0 12px #15191d19}
 #mini{display:block;width:100%;height:100%}
@@ -202,6 +210,7 @@ body.dialog #hud{opacity:.48}
 .preview i{z-index:1;background:#11182099;backdrop-filter:blur(6px);padding:8px;border-radius:50%}
 .meta{font-size:11.5px;color:#ff946c;display:flex;gap:5px;align-items:center;margin-top:8px}
 .pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.pills:has([data-action="language:en"]){grid-template-columns:repeat(2,minmax(0,1fr))}
 .pills button{gap:6px;font-size:12.5px;background:#ffffff0d;line-height:1.15;padding:8px 3px;min-height:40px;border-radius:12px}
 .pills [aria-pressed=true]{background:#e056272b;color:#ffa87f;box-shadow:inset 0 0 0 1px #f9874aa6}
 .pills button:has(.swatch){display:flex;flex-direction:column;padding:5px 5px 9px;gap:8px}
@@ -252,7 +261,9 @@ body.dialog #hud{opacity:.48}
 #trip p{margin:5px 0 1px}
 .actions{flex-wrap:nowrap}
 .actions button{min-height:38px;padding-inline:12px}
-.actions button:not(.copyCoords){flex:1}
+.actions button:not(.copyCoords){flex:1;min-width:0}
+.actions .mapOut{padding:0}
+@media(max-width:399px){.actions button:not(.copyCoords) svg{display:none}.actions .mapOut{min-width:33px}}
 #aim{position:absolute;top:0;left:0;filter:drop-shadow(0 2px 4px #29242377);padding-bottom:4px}
 #aim svg{color:var(--pop);stroke:#fff}
 #aim::before{position:absolute;top:7px;left:10px;width:6px;height:6px;background:#fff;border-radius:50%;content:""}

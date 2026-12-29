@@ -19,7 +19,7 @@ if(mode==='local'){
   fs.writeFileSync(file,'ADMIN_KEY='+secret+'\n',{mode:0o600})
 }else if(process.argv.includes('--install')){
   const run=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','secret','put','ADMIN_KEY','--env',mode==='test'?'test':''],{
-    input:secret,encoding:'utf8',windowsHide:true,env:{...process.env,WRANGLER_HIDE_BANNER:'true',WRANGLER_SEND_METRICS:'false'}
+    input:secret,encoding:'utf8',windowsHide:true,env:{...process.env,npm_config_prefix:process.cwd(),WRANGLER_HIDE_BANNER:'true',WRANGLER_SEND_METRICS:'false'}
   })
   if(run.status!==0){console.error((run.stderr||run.stdout||'Wrangler error').replaceAll(secret,'[redacted]').slice(-1300));process.exit(1)}
   console.log('Installed private admin secret on '+mode)

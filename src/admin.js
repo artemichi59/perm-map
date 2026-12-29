@@ -1,5 +1,5 @@
 import {icon,esc} from './icons'
-import {states,categories,makeId,viewLink,coordinates,when} from './view-link'
+import {states,categories,makeId,viewLink,coordinates,mapsLink,when} from './view-link'
 
 const $=id=>document.getElementById(id)
 const app=$('app'),test=location.host.startsWith('perm-map-test.')||location.hostname==='127.0.0.1'
@@ -120,7 +120,8 @@ function show(r,replies){
       <section class="context">
         ${r.has_image?'<button id="image" data-do="zoom" disabled title="Развернуть снимок"><span>Загружаем снимок…</span></button>':''}
         <div class="place"><button data-do="copy" title="Скопировать координаты">${icon('pin',17)} ${point} ${icon('copy',15)}</button>
-          <div><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=${encodeURIComponent(point.replace(' ',''))}" target="_blank" rel="noreferrer">Панорама</a>
+          <div><a href="${esc(mapsLink(...r.view.point))}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+          <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=${encodeURIComponent(point.replace(' ',''))}" target="_blank" rel="noreferrer">Панорама</a>
           <a href="${esc(url)}" class="link" target="_blank" rel="noopener noreferrer">${icon('fly',17)} Ракурс в игре</a></div>
         </div>
       </section>

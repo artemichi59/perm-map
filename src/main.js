@@ -1,3 +1,4 @@
+import {applyLanguage,tr} from './i18n'
 import {examine} from './inspect'
 import {People} from './people'
 import {LocalGrid} from './indexing'
@@ -12,17 +13,19 @@ import {Ambience} from './audio'
 import {startPose,spot,neighbourhood} from './places'
 import {$} from './shell'
 
+applyLanguage()
+$('phase').textContent=tr('Загружаем карту')
 let failed=false
 function fail(e){
   if(failed)return
   failed=true
   document.body.classList.add('waiting')
   $('progress').textContent=''
-  $('phase').textContent='Не удалось открыть город. Проверьте, что в браузере включён WebGL 2, и обновите страницу.\n\n'+(e.message||e)
+  $('phase').textContent=tr('Не удалось открыть город. Проверьте, что в браузере включён WebGL 2, и обновите страницу.')+'\n\n'+tr(e.message||e)
   console.error(e)
 }
 function progress(n,label){
-  $('phase').textContent=label
+  $('phase').textContent=tr(label)
   $('bar').style.transform='scaleX('+n+')'
   $('progress').textContent=Math.round(n*100)+'%'
 }
