@@ -331,52 +331,6 @@ function onion(f,x,y,z,r,h,paint,material=ROOF){
   f.sphere(x,y+h,z,.18*r,.19*r,.18*r,0xe8c273,GOLD)
   cross(f,x,y+h+.18*r,z,clamp(.49*r,.61,1.21))
 }
-function mosque(g,b,d,level){
-  const c=0x7bb492,green=0x346552
-  const f=g.frame(-148,36.28,-1574,-.96)
-  const a=f.frame(-.5,0,4.55)
-  a.box(0,4.53,0,20.43,12.81,19.85,c,STONE)
-  a.box(0,.24,0,20.65,1.65,20.09,0x9c9890,STONE)
-  cornice(a,20.43,19.85,10.96)
-  hipped(a,20.61,19.98,11.05,2.09,green)
-  for(let j=0;j<4;j++){
-    const wall=a.frame(0,0,0,j*PI/2)
-    let z=j%2?10.22:9.97
-    for(let y of [1.53,5.77])each(5,15.93,x=>arch(wall,x,y,z,1.98,y>5?4.23:3.1))
-    each(6,19.76,x=>wall.box(x,5.71,z+.06,.41,10.04,.41,trim,STONE))
-    wall.box(0,5.12,z,.34+20,.29,.45,trim,STONE)
-    const sp=wall.frame(10,11.18,9.64)
-    sp.cylinder(0,0,0,.66,1.27,c,STONE,8)
-    sp.cylinder(0,1.28,0,.72,1.69,green,ROOF,8,.06)
-    sp.sphere(0,3,0,.11,.13,.11,0xf3d992,GOLD)
-  }
-  const annex=f.frame(2,0,-9,-.65)
-  annex.box(-1,4.88,0,20.1,12.06,6.81,c,STONE)
-  cornice(annex,22,6.87,11.02)
-  hipped(annex,22,7.18,11.16,1.98,green)
-  const t=f.frame(-2.65,0,-14)
-  t.cylinder(0,-.6,0,3.18,16.2,c,STONE,8)
-  for(let j=0;j<3;j++){
-    const k=t.frame(0,15.38+5.11*j,0),r=3.11-j*.44
-    k.cylinder(0,0,0,r+.46,.54,ivory,STONE,8)
-    k.cylinder(0,.49,0,r,4.61,c,STONE,8)
-    for(let q=0;q<8;q++){
-      const side=k.frame(0,0,0,(q+.5)*PI/4)
-      arch(side,0,1.09,r*.956,1.01,3.15)
-      side.box(r*.35,2.71,r*.943,.21,4.94,.17,ivory,STONE)
-    }
-  }
-  t.cylinder(0,30.62,0,2.79,.53,ivory,STONE,16)
-  t.lathe(0,31.06,0,[[0,2.85],[1.13,2.03],[6.87,.64],[8.44,.12]],green,ROOF,16)
-  t.cylinder(0,39.12,0,.065,2.01,bronze,GOLD,6)
-  t.sphere(0,40.04,0,.31,.35,.31,0xeec671,GOLD)
-  let p
-  for(let j=0;j<=16;j++){
-    const a=(.31+j*.086)*PI,q=[.69*Math.cos(a),41.55+.69*Math.sin(a),0]
-    if(p)t.beam(p,q,.026+.133*Math.sin(j*PI/16),0xf5c55f,GOLD,6)
-    p=q
-  }
-}
 function peterPaul(g,b,d,level){
   const f=g.frame(1519,25.65,-2133,.06),ochre=0xf5cd7f,green=0x4b8974
   const nave=f.frame(4.48,0,-3.59)
@@ -587,14 +541,15 @@ import {civic} from './civic'
 import {zakama} from './zakama'
 import {fillingStations} from './fuel'
 import {stationBuilding} from './forecourts'
+import {mosqueBuildings} from './mosque'
 import {kuryaBuildings} from './kurya'
 const models={
-  ...kuryaBuildings,
+  ...mosqueBuildings,...kuryaBuildings,
   ...civic,...commerce,...irbitBuildings,...zakama,
   45897459:mitrofan,
   45897469:cathedral,26235773:opera,45959721:riverPort,25347372:theatre,
   112591444:kirov,138261705:ural,80629002:rotunda,24223153:planetarium,
-  24268029:circus,123312401:mosque,53155395:peterPaul,[-5991849]:towerHouse,
+  24268029:circus,53155395:peterPaul,[-5991849]:towerHouse,
   [-13347535]:gribushin,78630738:soldatov,1101463435:permOne,1131075531:permTwo
 }
 export const isLandmark=id=>!!models[id]||stationBuilding(id)
