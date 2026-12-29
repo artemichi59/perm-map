@@ -2,6 +2,7 @@ import {clamp,hash,rand,ground,nearby,roadY,foot,TAU,pick,lerpAngle} from './geo
 import {lasva,movingLine} from './boulevard'
 import {StreetIndex} from './indexing'
 import {isTramStop} from './platforms'
+import {Depot} from './depot'
 import {Railway} from './railway'
 import {onRails,reserved,protect,enterGate} from './rail-gates'
 import {neighborhood} from './street-types'
@@ -230,6 +231,8 @@ export class RoadTraffic{
   // Reserve the player's space before seeding traffic or drawing parked cars.
   park(world,x,z,player){
     this.parked.clear();this.player=player
+    this.depot??=new Depot()
+    this.depot.park(this.parked,x,z)
     for(const tile of world.items.values())if(tile.level<=1&&tile.parked){
       for(const p of tile.parked){
         const [u,v,a,k]=p

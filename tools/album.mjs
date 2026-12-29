@@ -12,6 +12,12 @@ const fleet=['tram452','tram061','tram5865','tram5876','electric','freight']
 const ids=new Set([...matches,'ice','winter','night','zakamsk','krym','drive',...fleet,'under','bridgeview','deck','kamatop','kamabelow','shelter','passages','lasva','istok','thunder','rainy','rainnight','zakaside','arch','snowfall','esplanade','zakpark','trampath','seats','stormdusk','railbank'])
 const file=id=>path.join(root,id+'.webp')
 const args=process.argv.slice(2)
+function localViews(){
+  const shots=fs.existsSync('qa/views.json')?JSON.parse(fs.readFileSync('qa/views.json','utf8')):[]
+  for(const v of shots)if(/^[a-z0-9]+$/.test(v.id))ids.add(v.id)
+  return shots
+}
+if(args[0]==='sheet')localViews()
 if(args[0]==='sheet'||args[0]==='pack'){
   const pack=args[0]==='pack'
   const names=pack?[...matches,...fleet]:args.length>1?args.slice(1).filter(id=>ids.has(id)):[...ids].filter(id=>fs.existsSync(file(id)))
@@ -33,14 +39,14 @@ if(args[0]==='sheet'||args[0]==='pack'){
   console.log(names.length,pack?'cards':'frames')
   process.exit(0)
 }
-const token=randomUUID(),port=process.argv.includes('--review')?4176:4175,url='http://127.0.0.1:'+port
+const token=randomUUID(),port=process.argv.includes('--review')?Number(args[1]||4176):4175,url='http://127.0.0.1:'+port
 const page=`<!doctype html><meta charset="utf-8"><title>Пермь · Точки обзора</title>
 <style>body{margin:0;background:#192027}canvas{width:100vw;display:block}output{position:fixed;top:15px;left:15px;background:#000a;color:white;font:16px monospace;padding:11px;border-radius:6px}</style>
 <canvas></canvas><output>Starting renderer</output><script src="assets.js"></script><script src="height.js"></script><script src="city.js"></script><script src="cells.js"></script><script src="album.js"></script>`
 async function compile(){
   const config={bundle:true,format:'iife',target:'es2021',write:false,logLevel:'warning',minify:true}
   const worker=(await build({...config,entryPoints:['src/worker.js']})).outputFiles[0].text
-  return (await build({...config,entryPoints:['tools/album.js'],define:{ALBUM_TOKEN:JSON.stringify(token),WORKER_SOURCE:JSON.stringify(worker)}})).outputFiles[0].text
+  return (await build({...config,entryPoints:['tools/album.js'],define:{REVIEW_VIEWS:JSON.stringify(args.includes('--review')?localViews():[]),ALBUM_TOKEN:JSON.stringify(token),WORKER_SOURCE:JSON.stringify(worker)}})).outputFiles[0].text
 }
 http.createServer(async(req,res)=>{
   const reject=(code=400)=>{res.writeHead(code);res.end()}

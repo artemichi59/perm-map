@@ -51,6 +51,11 @@ function lamps(t,u,night,d){
     if(front&&r.train)glow(tag==='loco'?l-.075:l-1.409,3.92,0,0xffefce,3.83,mul*1.94)
   }
 }
+function unitBatch(t,tag,q,train){
+  const id=tag+':'+q
+  return t.batches.entries.get(id)||t.batches.init(id,train?trainMesh(tag,q):tramMesh(tag,q,t.traffic.rail.winter),q===2?384:144,q<2,true)
+}
+
 export function drawRails(t,x,z){
   const {batches,traffic,view}=t
   const night=view.u.lampTime.value
@@ -60,9 +65,7 @@ export function drawRails(t,x,z){
       const d=Math.hypot(x-u.x,z-u.z,view.camera.position.y-u.y)
       if(d>1750){prev=u;continue}
       const q=d<(r.train?111:87)?0:d<(r.train?411:302)?1:2
-      const id=u.tag+':'+q
-      let m=batches.entries.get(id)
-      if(!m)m=batches.init(id,r.train?trainMesh(u.tag,q):tramMesh(u.tag,q,traffic.rail.winter),128,q<2,true)
+      const m=unitBatch(t,u.tag,q,r.train)
       batches.add(m,u.x,u.y,u.z,u.a,u.tint,u.pitch,0,1,r.v<.5?1:0,r.board,r.door)
       if(prev&&r.model!=='freight')joint(batches,prev,u,r.train,q)
       if(d<465){
@@ -71,6 +74,20 @@ export function drawRails(t,x,z){
       }
       t.count++
       prev=u
+    }
+  }
+  for(const r of traffic.depot?.near||[]){
+    let prev
+    for(const u of r.parts){
+      const d=Math.hypot(x-u.x,z-u.z,view.camera.position.y-u.y)
+      if(d>1450){prev=u;continue}
+      const q=d<75?0:d<268?1:2
+      const m=unitBatch(t,u.tag,q,r.train)
+      batches.add(m,u.x,u.y,u.z,u.a,u.tint,u.pitch,0,1,-1,-1,0)
+      if(prev&&r.linked)joint(batches,prev,u,r.train,q)
+      if(d<480)t.contactShadow(u.x,u.y-.116,u.z,u.C,u.S,u.pitch,u.half*2.22,u.radius*2.85)
+      prev=u
+      t.count++
     }
   }
 }

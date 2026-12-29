@@ -585,7 +585,9 @@ import {irbitBuildings} from './houses'
 import {commerce} from './commerce'
 import {civic} from './civic'
 import {zakama} from './zakama'
+import {kuryaBuildings} from './kurya'
 const models={
+  ...kuryaBuildings,
   ...civic,...commerce,...irbitBuildings,...zakama,
   45897459:mitrofan,
   45897469:cathedral,26235773:opera,45959721:riverPort,25347372:theatre,

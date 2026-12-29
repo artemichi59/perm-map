@@ -25,7 +25,7 @@ const day='day',gold='gold'
 const light={lasva:day,passages:day,istok:day,letters:day,opera:day,kirov:day,ural:day,soviets:day,lugovaya:day,yakut:day,irbit:day,cityhall:day,organ:gold,tsum:day,cinema:day,atrium:day,port:day,bridge:'sunset',ears:day,park:'sunset',rotunda:day,planet:day,dam:day,theatre:day,grib:day,tower:day,sold:'dusk',perm2:day,peter:day,pond:day,rail:'dawn',redbridge:day,zvezda:day,mind:day,sukh:day,molot:day,gaiva:day,zoo:day}
 const params=new URLSearchParams(location.search)
 const keys=(params.get('keys')||'').split(',').filter(Boolean)
-const extra=[
+const extra=[...REVIEW_VIEWS,
   {id:'seats',pose:[-16437,192,4.8,-.74,-.171],light:'day'},
   {id:'esplanade',pose:[12,-1268,7.4,1.312,-.23],light:day},
   {id:'zakaside',pose:[-16959.89,390.97,9.4,3.061,-.054],light:day},

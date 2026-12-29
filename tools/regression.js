@@ -362,3 +362,37 @@ function rideTest(dt,duration){
 }
 rideTest(.096,35)
 rideTest(1/60,11)
+
+import {BodyGrid} from '../src/contact'
+import sidings from '../src/sidings'
+import {stockOnTrack} from '../src/depot'
+import {poseUnit} from '../src/railway'
+import {nearestRoad,roadY} from '../src/geo'
+const parkedStock=new BodyGrid()
+let total=0,maxOffset=0,checks=0
+for(const row of sidings){
+  const group=stockOnTrack(row)
+  for(const u of group.parts){
+    assert.ok(!parkedStock.hits(u,.02),'Parked stock collision at '+[row[0],u.x,u.z])
+    for(const a of [-1,1]){
+      const s=stock[u.tag][2]*a*.5
+      const track=nearestRoad(u.x+s*u.C,u.z+s*u.S,1.4,w=>w[0]===(group.train?7:8))
+      assert.ok(track,'No track at '+[row[0],u.x,u.z])
+      maxOffset=Math.max(maxOffset,track.d)
+      assert.ok(Math.abs(roadY(track.w,track.x,track.z)+deckHeight-u.y-s*Math.sin(u.pitch))<.5,'Wheel height '+row[0])
+    }
+    parkedStock.put(u)
+    total++
+  }
+}
+for(const line of railLines()){
+  const [len,w,wheelbase]=stock[line.train?'express':'5876']
+  const u={half:len*.5+.05,radius:w*.5+.035,wheelbase}
+  for(let d=0;d<line.length;d+=3){
+    poseUnit(line,d,u)
+    assert.ok(!parkedStock.hits(u,.07),'Active line intersects storage at '+[line.id,d,u.x,u.z])
+    checks++
+  }
+}
+assert.ok(total>300&&maxOffset<.08)
+console.log('Checked',total,'parked bodies on',sidings.length,'storage tracks,',checks,'moving train samples. Max wheelset offset',maxOffset.toFixed(2))

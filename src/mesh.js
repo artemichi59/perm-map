@@ -4,7 +4,7 @@ import earcut from 'three/src/extras/lib/earcut.js'
 // Material codes. One interleaved geometry per cell keeps draw calls independent of house count.
 export const PLAIN=0, STONE=1, METAL=2, GLASS=3, WINDOW=4, LIGHT=5, WOOD=6, ROOF=7,
   ASPHALT=8, WHITE=9, GOLD=10, BARK=11, RED=12, GREEN=13, BRICK=14, ICE=15,
-  WALL=16, LEAF=32, GRAPHIC=48, SPARKLE=49, GRASS=50, NOISE=51
+  WALL=16, LEAF=32, GRAPHIC=48, SPARKLE=49, GRASS=50, NOISE=51, BALLAST=75, BANK=76
 export function tint(c,f){
   return Math.min(255,Math.round((c>>16)*f))*65536+Math.min(255,Math.round((c>>8&255)*f))*256+Math.min(255,Math.round((c&255)*f))
 }

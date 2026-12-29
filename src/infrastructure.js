@@ -1,3 +1,5 @@
+import {overpass} from './flyovers'
+import {shortSpan,railPortal} from './underpass'
 import {kamaDeck} from './kama-road'
 import {riverDeck} from './kommunalny'
 import {railLandmarks} from './rail-bridges'
@@ -8,7 +10,7 @@ import {civicArea} from './precincts'
 import {drawCrossings} from './crossings'
 import {drawDivider} from './divider'
 import {divided,ground,clamp,along,length,roadY,rand,hash,pick,TAU,waterAt,center,bounds,bridges} from './geo'
-import {STONE,WOOD,METAL,WHITE,ASPHALT,GLASS,WINDOW,RED,LIGHT,BRICK,UP,GOLD,ROOF,GRAPHIC} from './mesh'
+import {STONE,WOOD,METAL,WHITE,ASPHALT,GLASS,WINDOW,RED,LIGHT,BRICK,UP,GOLD,ROOF,GRAPHIC,BALLAST,BANK} from './mesh'
 
 export function lamp(g,x,y,z,yaw,tall=true){
   const h=tall?8.3:4.15
@@ -79,8 +81,27 @@ function track(g,w,level,index){
   const line=k===7,span=bi>=0,river=span&&onKama(bridges[bi][5])
   if(level>1)return
   const n=Math.max(1,Math.ceil(len/(level?6:3.4)))
-  let prev,py,pa
-  const verge=(f,s,h)=>f.point(0,-.12-Math.max(0,h)-.18,s*(1.85+Math.min(3.42,h*.461)))
+  let prev,py
+  const verge=(f,s,h)=>{
+    let width=1.85+Math.min(8.63,h*1.192)
+    // The lane makes a sharp turn around the north side of the short bridge.
+    // Tuck the fill behind the splayed concrete wall, including the bottom seam.
+    if(Math.abs(f.x-3922.2)<39&&Math.abs(f.z+10406.45)<15){
+      const left=f.x<3922.2
+      const north=f.point(0,0,s)[2]<f.z
+      if(north&&left)width=Math.min(width,4.84)
+      const t=Math.abs(f.x-3922.2)
+      if(t<9.6){
+        const p=f.point(0,0,s*(north&&left?4.38:6.9))
+        p[0]+=(left?-1:1)*Math.max(0,(north&&left?7.12:9.6)-t)
+        p[1]=ground(p[0],p[2])-.58
+        return p
+      }
+    }
+    const q=f.point(0,0,s*width)
+    q[1]=Math.min(f.y-.195,ground(q[0],q[2])-.59)
+    return q
+  }
   for(let i=0;i<=n;i++){
     const [x,z,a]=along(p,i*len/n),y=roadY(w,x,z),f=g.frame(x,y,z,a)
     const h=y-ground(x,z)
@@ -90,12 +111,18 @@ function track(g,w,level,index){
         g.beam(prev.point(0,.107,s),f.point(0,.107,s),.074,0x877c6e,METAL,4)
         if(!level)g.beam(prev.point(0,.154,s),f.point(0,.154,s),.037,0xc2bdb0,METAL,4)
       }
-      if(line&&!span&&Math.max(h,py)>.027){
-        const w=1.84
-        g.quad(prev.point(0,.004,-w),f.point(0,.004,-w),f.point(0,.004,w),prev.point(0,.004,w),0x807567,8,UP)
-        for(const t of [-1,1]){
-          const a=prev.point(0,.009,w*t),b=f.point(0,.009,w*t)
-          g.quad(a,b,verge(f,t,h),verge(prev,t,py),h>1.12?0x79824e:0x817868,h>1.12?6:8)
+      if(line&&!span){
+        const w=1.846,lifted=Math.max(h,py)>.045
+        const trackbed=lifted||!index?.overlaps(x,z,1.85,null,r=>r[5]<0&&r[0]<=5)
+        if(trackbed){
+          const A=(i-1)*len/n,B=i*len/n
+          g.quad(prev.point(0,.032,-w),f.point(0,.032,-w),f.point(0,.032,w),prev.point(0,.032,w),0x847d72,BALLAST,UP,[A,-w,B,w])
+          for(const t of [-1,1]){
+            const a=prev.point(0,.032,w*t),b=f.point(0,.032,w*t)
+            const edge=verge(f,t,h),last=verge(prev,t,py)
+            if(t>0)g.quad(b,a,last,edge,0x81805f,BANK)
+            else g.quad(a,b,edge,last,0x81805f,BANK)
+          }
         }
       }
       if(!level||line&&span){
@@ -107,9 +134,9 @@ function track(g,w,level,index){
   }
   if(level)return
   if(line){
-    for(let d=.4;d<len;d+=span?1.06:2.18){
+    if(span)for(let d=.4;d<len;d+=.685){
       const [x,z,a]=along(p,d),y=roadY(w,x,z)
-      g.box(x,y+.041,z,.226,.126,2.59,span?0x574b46:0x63584b,WOOD,a,false)
+      g.box(x,y+.041,z,.226,.126,2.59,0x574b46,WOOD,a,false)
     }
   }
   if(len<11||river||span&&atUniversity(bridges[bi][5]))return
@@ -119,7 +146,7 @@ function track(g,w,level,index){
     // Avoid the other running track even where two OSM paths share a tile.
     for(const off of (line?[3.25,-3.25,5.4,-5.4,8.72,-8.72]:[2.87,-2.87,4.33,-4.33,6.86,-6.86,9.18,-9.18,12,-12])){
       const [u,,v]=f.point(0,0,off)
-      if(!freePole(index,u,v,w)||index?.closest(u,v,2.22,q=>q!==w&&(q[0]===7||q[0]===8)))continue
+      if(index?.overlaps(u,v,.69,null,r=>r[5]>=0&&r[0]<=6)||!freePole(index,u,v,w)||index?.closest(u,v,2.22,q=>q!==w&&(q[0]===7||q[0]===8)))continue
       const base=ground(u,v)-y
       f.cylinder(0,base-.23,off,.13,(line?7.72:6.87)-base,line?0x9b9993:0x727575,METAL,7,.084)
       const h=line?7.18:6.62
@@ -140,13 +167,16 @@ export function infrastructure(c,g,level,index) {
     if(flags&4)continue
     if(bi>=0){
       const id=bridges[bi][5]
-      if(riverDeck(id)){
+      if(bridges[bi].rise)overpass(g,w,level,index,lamp)
+      else if(id===shortSpan)railPortal(g,w,level)
+      else if(riverDeck(id)){
         if(id===167488546)kamaDeck(g,p,level)
       }else if(!atUniversity(id)&&!onKama(id))deck(g,w,level)
       if(k===7||k===8)track(g,w,level,index)
       continue
     }
     if(level>=2)continue
+    if(w.rise)overpass(g,w,level,index,lamp)
     const l=length(p)
     if(k===9&&w[6]>=16){fence(g,w,level);continue}
     if(k===15||neighborhood(w)){wires(g,w,level,index);continue}
@@ -157,7 +187,7 @@ export function infrastructure(c,g,level,index) {
       if(l>12&&k<3)for(let d=15;d<l;d+=k===1?38:43){
         const s=k===1&&name?1.05:.63
         const [x,z,a]=along(p,d,-width*.5-s)
-        if(freePole(index,x,z,w))lamp(g,x,ground(x,z),z,a)
+        if(freePole(index,x,z,w)&&roadY(w,x,z)-ground(x,z)<.9)lamp(g,x,ground(x,z),z,a)
       }
       if(level===0&&width>4)for(let t of [-1,1]){
         let old=null

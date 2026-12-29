@@ -2,7 +2,7 @@ import {portalID,throughPortal} from './zakam-plan'
 import {parkFences} from './park-layout'
 import {plazaGround,civicArea} from './precincts'
 import {passage} from './crossings'
-import {bounds,inArea,closest,foot,nearestRoad,nearby,ground,waterAt,roadY,bridgeY,clamp} from './geo'
+import {bounds,inArea,closest,foot,nearestRoad,nearby,ground,waterAt,roadY,clamp} from './geo'
 // 40-m buckets for local queries. Buildings, road segments and lines share the same metric space.
 const step=40
 const key=(i,j)=>i+j*4096
@@ -102,10 +102,10 @@ export class StreetIndex{
     if(!bridge)return y
     this.at(x,z,1,'roads',s=>{
       const w=s.w
-      if(w[5]<0||w[0]===7||!walk&&w[0]>4)return
+      if(w[5]<0&&!w.rise||w[0]===7||!walk&&w[0]>4)return
       const f=foot(x,z,s.x,s.z,s.X,s.Z)
       if(f[2]>w[1]*.5+(w[0]<4?2.4:.18))return
-      const alt=bridgeY(w[5],x,z)
+      const alt=roadY(w,x,z)
       if(alt>y&&(ref===null||alt<ref+1.65||alt<y+.98))y=alt
     })
     return walk?Math.max(plazaGround(x,z,y),passage(x,z,ref)??y):y

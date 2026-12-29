@@ -196,7 +196,7 @@ export class People{
   }
   walk(walker,index,x,z,y,radius,time,dt){
     const {p,l,w,offset,id,rate,scale,shirt,tag}=walker
-    const deck=w?.[6]==='deck',bridge=w&&w[5]>=0
+    const deck=w?.[6]==='deck',bridge=w&&(w[5]>=0||w.rise)
     const surface=(u,v)=>deck?passage(u,v)??ground(u,v):bridge?roadY(w,u,v):plazaGround(u,v,ground(u,v))
     const staticHit=q=>deck?passage(q.x,q.z,null,-.25)===null:!bridge&&walkBlocked(index,q.x,q.z,q.y,.248)
     const street=(u,v)=>index.overlaps(u,v,-.095,null,r=>r[0]<=3&&!(r[2]&2))

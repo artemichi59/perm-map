@@ -1,3 +1,4 @@
+import {assignProfile,gradeControls,heightAlong,chainage} from './grades.js'
 import {bank,deckY,riverDeck,station} from './kommunalny.js'
 import {irbitFences} from './street-types.js'
 import railControls from './rail-lifts.js'
@@ -37,11 +38,16 @@ export let bridges=[],cells
 // OSM footprints which describe the outer envelope of a span, including air
 // beneath it. Replace both the footprint and its path with one multilevel model.
 const replacedEnvelopes=new Set([160719104,160719105,1124691306,877434403,1128982018,1128982019,1130605600,1130605601,395582971,395582972,705367600,1175559276])
-const replacedPaths=new Set([26581472,26581473,86124436,337986220,337986221,393134369,609457466,395582970])
+const replacedPaths=new Set([26581472,26581473,86124436,337986220,337986221,393134369,609457466,395582970,1116176015])
 const links=new Set([95416233,117086282,880299480,880299483,1122520405,1171895342,1171895343,1173847905,1175501776])
 const cache=new Map()
 export function initData(data,h,br){
+  cache.clear()
   cells=data;heights=h;bridges=br
+  for(const b of br){
+    b.rise=gradeControls(b)
+    if(b.rise)b.line=b[4].map(n=>n*.1)
+  }
 }
 export function cell(u,v){
   const k=u+','+v
@@ -72,6 +78,7 @@ export function cell(u,v){
     if(s[3])s[3]=s[3].map(h=>h.map(x=>x*.1))
   }
   for(const w of c.w) {
+    assignProfile(w)
     w[1]*=.1;w[4]=w[4].map(x=>x*.1)
     if(w[3]==='улица Ласьвинская'&&w[2]===9&&w[4][0]>-16800&&w[4][0]<-16400)w[1]=6.396
     if(w[3]==='Петропавловская улица'&&w[2]===33&&w[4][0]>=-224&&w[4][0]<164&&w[4][1]<-1191){
@@ -195,6 +202,7 @@ export function railBed(x,z,y=ground(x,z)){
 export function bridgeY(j,x,z) {
   const b=bridges[j]
   if(!b)return ground(x,z)
+  if(b.rise)return heightAlong(b.rise,chainage(b.line,x,z))
   if(riverDeck(b[5]))return deckY(station(x,z))+(b[0]===5?.213:0)
   if(b[0]===7&&(b[5]===26478036||b[5]===167494000||b[5]===25482017||b[5]===188505942))return railBed(x,z)
   if(!b.profile){
@@ -209,4 +217,10 @@ export function bridgeY(j,x,z) {
   const curve=mix(y0,y1,t)+4*dy*t*(1-t)+.15
   return b[0]===7?Math.max(curve,railBed(x,z)):curve
 }
-export function roadY(w,x,z){return w[5]>=0?bridgeY(w[5],x,z):w[0]===7?railBed(x,z):ground(x,z)}
+export function roadY(w,x,z){
+  if(w[5]>=0)return bridgeY(w[5],x,z)
+  if(!w.rise)return w[0]===7?railBed(x,z):ground(x,z)
+  const d=chainage(w[4],x,z),r=w.rise
+  if(d<r[0]-.01||d>r[r.length-2]+.01)return ground(x,z)
+  return Math.max(ground(x,z),heightAlong(r,d))
+}

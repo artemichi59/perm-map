@@ -112,6 +112,10 @@ void main(){
     kind=kind==71?2:68;
     seed=mod(seed,4.);
   }
+  if(aux.y<-.5&&aux.x<-.5&&(kind==67||kind==68||kind==73)){
+    kind=3;
+    col=vec3(.105,.148,.17);
+  }
   if(kind==54||kind==55||kind==56){
     if(kind==54)col*=instanceColor;
     if(kind==56||kind==55)seed=aux.x;
@@ -392,6 +396,27 @@ void main(){
       spec=.38;
     }
     ao=.74+.26*smoothstep(.0,1.6,tc.y);
+  }else if(kind==75){
+    // World-sized sleeper pattern. The two rails and the contact wire
+    // remain geometry, even at grazing angles.
+    float distTie=abs(fract(tc.x/.685)-.5)*.685;
+    float edge=abs(tc.y);
+    float aa=clamp(fwidth(tc.x),.008,.26);
+    float fade=1.-smoothstep(.24,.62,fwidth(tc.x));
+    float slat=(1.-smoothstep(.116-aa,.116+aa,distTie))*(1.-smoothstep(1.25,1.33,edge));
+    float rock=.54+.73*gray(detail(3,pos.xz*1.18))+.23*noise(pos.xz*17.);
+    base*=rock;
+    base=mix(base,vec3(.325,.292,.268)*rock,mix(.29,slat,fade));
+    base*=.81+.19*smoothstep(.037,.174,abs(edge-.76));
+    base*=1.-.22*smoothstep(1.61,1.86,edge);
+  }else if(kind==76){
+    vec2 u=pos.xz+pos.y*.56;
+    float moss=smoothstep(.12,.87,tc.y+.54*(noise(u*.36)-.5));
+    float gravel=gray(detail(3,u*.65))/.45;
+    float grass=gray(detail(0,u*.28))/.52;
+    base=mix(vec3(.414,.376,.331)*gravel,vec3(.319,.365,.192)*grass,moss);
+    base*=.723+.441*noise(u*.329);
+    base*=1.-.18*smoothstep(.77,1.,tc.y);
   }else if(kind==1||kind==14||kind==6||kind==11||kind==7||kind==8||kind==51){
     float tx;
     if(kind==14)tx=gray(detail(4,uv*.38))/.46;
@@ -555,6 +580,12 @@ void main(){
   grass*=grassTex*(.585+.79*macro+.32*field.g);
   vec3 soil=vec3(.436,.415,.377)*(.59+field.g*.72)*dirtTex;
   vec3 c=mix(soil,grass,smoothstep(.07,.66,field.r));
+  if(p.x> -12526.&&p.x< -11891.&&p.y> -5590.&&p.y< -5310.){
+    float fieldCover=1.-smoothstep(.008,.026,length(map.rgb-vec3(6.,0.,16.)/255.));
+    float blades=noise(p*.042)+.46*noise(p*.13);
+    vec3 meadow=mix(vec3(.338,.404,.157),vec3(.57,.537,.243),smoothstep(.35,1.32,blades));
+    c=mix(c,meadow*grassTex*(.73+.48*macro),fieldCover);
+  }
   c=mix(c,vec3(.313,.317,.328)*asphaltTex,asphalt);
   c=mix(c,vec3(.558,.529,.509)*pavingTex,stone);
   c=mix(c,vec3(.63,.55,.417)*dirtTex,dirt);

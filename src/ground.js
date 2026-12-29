@@ -1,3 +1,4 @@
+import {field,inMeadow} from './kurya'
 import {lasva,plantBoulevard} from './boulevard'
 import {parkPads,wheel} from './park-layout'
 import {lanePaint} from './markings'
@@ -174,6 +175,11 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
       ctx.lineWidth=.31;ctx.strokeStyle='#dad9d9';ctx.stroke()
     }
   }
+  const byStation=x<-11898&&x+T>-12520&&z<-5313&&z+T>-5587
+  if(byStation){
+    polygon(ctx,field)
+    ctx.fillStyle='#060010';ctx.fill()
+  }
   pavements(ctx,occ,x,z)
   if(x===-12288&&z===-6144){
     ctx.save();ctx.translate(-11938,-5776);ctx.rotate(-.1691)
@@ -195,6 +201,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   const byType=Array.from({length:18},()=>[])
   for(const w of roads){
     byType[w[0]].push(w)
+    if(w[0]===7)stroke(occ,w[4],roadY(w,w[4][0],w[4][1])-ground(w[4][0],w[4][1])>.5?21:9.65,'#fff')
     stroke(occ,w[4],w[1]+(w[6]&&w[0]<5?2.16:divided(w[3],w[4])?16:w[0]===17?11:w[0]<4?5.2:2.3),'#fff')
   }
   // Different surface weights blend naturally at T-junctions and angled crossroads.
@@ -262,7 +269,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
     occ.save();occ.translate(wheel.x,wheel.z);occ.rotate(wheel.yaw)
     occ.fillStyle='#fff';occ.fillRect(-25,-7.1,50,14.2);occ.restore()
   }
-  for(const tile of local)for(const w of tile.w)if((w[0]===7||w[0]===8)&&w[5]>=0&&!clipped(w[4],x,z))stroke(occ,w[4],10.72,'#fff')
+  for(const tile of local)for(const w of tile.w)if(w[5]>=0&&!clipped(w[4],x,z))stroke(occ,w[4],Math.max(10.72,w[1]+6),'#fff')
   const blocks=occ.getImageData(0,0,testSize,testSize).data
   const canGrow=(u,v)=>blocks[4*(Math.floor((u-x)*.5)+Math.floor((v-z)*.5)*testSize)+3]<68
   function tree(X,Z,k,h,w,col,phase,shadow=true){
@@ -270,6 +277,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
       const [u,v]=localEstate(X,Z)
       if(Math.abs(u-206.4)<12.6&&v> -73.5&&v< -43)return
     }
+    if(byStation&&h>1.96&&inMeadow(X,Z))return
     const y=ground(X,Z)
     if(shadow){
       dot(ctx,X,Z,h*.42,'rgba(0,0,0,.086)')
@@ -363,6 +371,15 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
         tree(u,v,type,h,h*(type===4?.325+r()*.132:.57),pick(type===1?palette:pinePal,r),r())
         if(r()<.63)tree(u-.75,v,6,1.86+r()*2.25,3.53+r()*1.13,pick(palette,r),r(),false)
       }
+    }
+  }
+  if(byStation&&level<2){
+    const r=rand(hash(x,z+292))
+    for(let i=0;i<(level?490:1970);i++){
+      const X=x+r()*T,Z=z+r()*T
+      if(!inMeadow(X,Z)||!canGrow(X,Z))continue
+      const h=.39+r()*.64
+      tree(X,Z,18,h,1.68+h,pick([0xb2a344,0xb4ad5c,0x8c983d,0x9c9b4b],r),r(),false)
     }
   }
   // Boulevards have regular spaced street trees beyond the pavement.
