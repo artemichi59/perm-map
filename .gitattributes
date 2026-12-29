@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.woff2 binary
+*.jpg binary
+*.webp binary
+public/cells.js -diff
+public/city.js -diff
+public/assets.js -diff
+public/height.js -diff
+public/postcards.js -diff
+public/perm.js -diff
+src/letters.json -diff
+src/rail-lines.js -diff

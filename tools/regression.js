@@ -1,0 +1,364 @@
+import {strict as assert} from 'node:assert'
+import * as THREE from 'three'
+import {cell,nearby,ground,unzip,decodeHeight,initData,foot,along,closest,length} from '../src/geo'
+import {StreetIndex,LocalGrid} from '../src/indexing'
+import {crossings,passage} from '../src/crossings'
+import {RoadTraffic} from '../src/roads'
+import {Explorer} from '../src/player'
+import {People} from '../src/people'
+import {body,touches,personBody,wallAt,drivingBlocked} from '../src/contact'
+import {town} from '../src/streets'
+import {infrastructure} from '../src/infrastructure'
+import {highlights,neighbourhoods} from '../src/places'
+import {createPark} from '../src/rides'
+import {mesh} from '../src/render'
+import {MeshBuilder} from '../src/mesh'
+import {water as waterShader} from '../src/shaders'
+// The ice branch must finish before any wave normal, wake or live reflection.
+const ice=waterShader.split('if(frost>.5){')[1]?.split('return;')[0]
+assert.ok(ice&&ice.includes('frag=')&&ice.includes('snowDepth'))
+assert.doesNotMatch(ice.replace(/\/\/.*$/gm,''),/\b(clock|waves|wake|reflectionMap|hasReflection)\b/)
+assert.ok(waterShader.indexOf('return;',waterShader.indexOf('if(frost>.5){'))<waterShader.indexOf('float w=mix(waves'))
+const city=unzip(CITY)
+initData(CELLS,decodeHeight(HEIGHT),city.br)
+const view={camera:new THREE.PerspectiveCamera(),scene:new THREE.Scene(),high:true,season:'summer',light:'day',weather:'clear'}
+for(const p of crossings){
+  let idx=new StreetIndex(nearby(...p.a,200))
+  const deck=passage(...p.a)
+  const cell0=cell(...p.a.map(v=>Math.floor(v/512)))
+  let g=new MeshBuilder()
+  infrastructure(cell0,g,0,idx)
+  assert.ok(g.data().v.every(Number.isFinite))
+  for(let i=0;i<=100;i++){
+    const [x,z]=p.a.map((v,j)=>v+i*(p.b[j]-v)/100)
+    assert.ok(passage(x,z)-ground(x,z)>6.7)
+    assert.ok(!idx.house(x,z))
+    assert.equal(idx.surface(x,z,ground(x,z),true,false),ground(x,z))
+    assert.ok(Math.abs(idx.surface(x,z,deck)-deck)<.01)
+  }
+  for(let j=0;j<2;j++)for(const toe of p.ends[j]){
+    const p0=j?p.b:p.a
+    let y=ground(...toe)
+    for(let i=0;i<=100;i++){
+      const [x,z]=toe.map((v,k)=>v+i*(p0[k]-v)/100)
+      let Y=idx.surface(x,z,y)
+      assert.ok(Math.abs(Y-y)<.22)
+      y=Y
+    }
+    assert.equal(y,deck)
+  }
+}
+console.log('Passages: both elevations and every stair checked')
+const divider=new StreetIndex(nearby(-6128,-6061,100))
+const mid=divider.closest(-6128,-6061,20,w=>w[0]===17,'walls')
+assert.ok(mid&&wallAt(divider,mid.x,mid.z,.21))
+assert.ok(!wallAt(divider,-6128,-6061,.9))
+assert.ok(!touches(personBody(2,4,2),body({x:2,y:11,z:2,a:0,k:12})))
+assert.ok(touches(body({x:1,y:3,z:3,a:1.2,k:3}),body({x:2,y:3,z:2,a:0,k:12})))
+function scenario(start,drive,duration,dt,density){
+  const traffic=new RoadTraffic(),grid=new LocalGrid()
+  const player=new Explorer(grid,view,{traffic},start)
+  const idx=grid.get(player.x,player.z)
+  const world={items:new Map()}
+  for(const c of nearby(player.x,player.z,254)){
+    const g=new MeshBuilder()
+    const {parked,active}=town(c,g,nearby(c.x+256,c.z+256,504),0,new StreetIndex(nearby(c.x+256,c.z+256,504)))
+    world.items.set(c,{level:0,parked,active})
+  }
+  const people=new People(view,world,grid,traffic)
+  traffic.park(world,player.x,player.z,null)
+  assert.ok(player.switchTo(drive?'drive':'walk'))
+  let overlaps=0,between=0,walker=0,stalled=0,frames=0,samples=0
+  let closest=Infinity,maxPeds=0,moved=0
+  const t0=performance.now()
+  for(let t=0;t<duration;t+=dt){
+    const {x,z}=player
+    const keys={f:!drive&&t<2?1:0,l:0,up:0,down:0}
+    player.update(dt,t,keys)
+    traffic.park(world,x,z,player.obstacle)
+    traffic.update(x,z,t,dt,density,player.obstacle,idx)
+    people.update(x,z,t,dt,player,{people:1})
+    maxPeds=Math.max(people.count,maxPeds)
+    const local=[...traffic.cars,...traffic.rail.active.flatMap(r=>r.parts)].filter(c=>Math.hypot(x-c.x,z-c.z)<137)
+    for(let k=0;k<local.length;k++){
+      const c=local[k]
+      if(touches(c,player.obstacle,0))overlaps++
+      const dist=Math.hypot(x-c.x,z-c.z)
+      closest=Math.min(closest,dist)
+      if(c.v>.46)moved++
+      if(c.v<.12)stalled++
+      samples++
+      for(let j=k+1;j<local.length;j++)if((!c.owner||c.owner!==local[j].owner)&&touches(c,local[j],0))between++
+      if(traffic.peds.hits(c,0))walker++
+    }
+    if(traffic.moving.hits(player.obstacle,0)||traffic.parked.hits(player.obstacle,0)||traffic.peds.hits(player.obstacle,0))overlaps++
+    frames++
+  }
+  const cost=(performance.now()-t0)/frames
+  console.log(start[0],duration+'s',frames+' frames',Math.round(cost*100)/100+'ms/frame CPU',maxPeds+' people',samples+' vehicle samples',Math.round(100*moved/samples)+'% rolling',{overlaps,between,walker,closest})
+  assert.equal(overlaps+between+walker,0)
+  assert.ok(samples>200)
+  assert.ok(maxPeds>0)
+}
+scenario([-1713,-3899,2,-1.01,0],true,46,.072,1)
+scenario([423,-1210,3,0,0],false,15,.05,.84)
+scenario([-6128,-6061,2.5,1.7,0],true,10,.096,1)
+
+// Travel with the same velocity, steering and collision integrator as the app.
+// Geometric surface probes alone would miss obstacles along a stair flight.
+function explorer(pose,mode){
+  const t=new RoadTraffic(),p=new Explorer(new LocalGrid(),view,{traffic:t},pose)
+  assert.ok(p.switchTo(mode))
+  return p
+}
+function travel(p,u,v,d=.044,fast=false){
+  const target=Math.hypot(p.x-u,p.z-v)
+  let frames=0
+  while(Math.hypot(p.x-u,p.z-v)>.17&&frames++<1.9*target/(d*2.2)+12){
+    p.yaw=Math.atan2(u-p.x,p.z-v)
+    const y=p.y
+    p.update(d,d*frames,{f:1,l:0,up:0,down:0,fast})
+    assert.ok(Math.abs(p.y-y)<.47,'No large vertical step')
+  }
+  assert.ok(Math.hypot(p.x-u,p.z-v)<.18,'Unobstructed walk to '+[u,v])
+}
+let ascents=0
+for(const pass of crossings)for(const i of [0,1])for(const toe of pass.ends[i])for(const dt of [.044,.096]){
+  const route=[i?pass.b:pass.a,i?pass.a:pass.b,pass.ends[1-i][0]]
+  const p=explorer([...toe,2,0,0],'walk')
+  for(const step of route)travel(p,...step,dt,dt>.05)
+  ascents++
+}
+console.log(ascents+' complete walks across elevated passages')
+const roadPose=[-1713,-3899,2,-1.01,0]
+function run(p,n,keys,dt=.096,check=()=>{}){
+  for(let j=0;j<n;j++){
+    p.update(dt,j*dt,{f:0,l:0,up:0,down:0,...keys})
+    check()
+  }
+}
+{
+  const p=explorer(roadPose,'drive')
+  const begin=p.obstacle
+  let crossed=false,stopped=false
+  run(p,66,{f:1},.096,()=>{
+    const y=passage(p.x,p.z)
+    if(y!==null){
+      crossed=true
+      assert.ok(y-p.y>6.22)
+      if(!stopped){
+        const foot=explorer([p.x,p.z,1.8,p.yaw,0],'walk')
+        assert.ok(foot.y<y-6)
+        stopped=true
+      }
+    }
+  })
+  assert.ok(crossed&&Math.hypot(begin.x-p.x,begin.z-p.z)>85,'Cleared Луговая')
+  run(p,28,{brake:true})
+  assert.ok(Math.abs(p.velocity)<.01)
+  run(p,9,{f:-1})
+  assert.ok(p.velocity<0)
+  run(p,1,{f:1})
+  assert.ok(p.velocity<=0,'Reverse requires slowing down first')
+}
+for(const mode of ['drive','walk'])for(const type of ['moving','peds','parked']){
+  const p=explorer(roadPose,mode),t=p.mobility.traffic
+  const org=p.obstacle
+  const u=Math.sin(p.yaw),v=-Math.cos(p.yaw)
+  const d=mode==='walk'?7:24
+  const x=p.x+u*d,z=p.z+v*d,y=ground(x,z)
+  const other=type==='peds'?personBody(x,y,z):body({x,y,z,a:p.yaw-Math.PI*.5+.15,k:0})
+  t[type].put(other)
+  run(p,93,{f:1,fast:true},.096,()=>assert.ok(!touches(p.obstacle,other,0),mode+' / '+type))
+  const gap=Math.hypot(p.x-x,p.z-z)
+  assert.ok(gap<org.half+other.half+2.2&&gap>.4,mode+' reaches the obstacle and stops '+type+' '+gap)
+}
+{
+  const p=explorer([-6128,-6061.5,2.6,1.604,0],'drive')
+  const idx=p.grid.get(p.x,p.z),w=idx.closest(p.x,p.z,15,w=>w[0]===17,'walls')
+  assert.ok(w)
+  p.yaw=Math.atan2(w.x-p.x,p.z-w.z)
+  p.velocity=31
+  run(p,12,{f:1},.096,()=>assert.ok(!drivingBlocked(idx,p.obstacle)))
+  assert.equal(p.velocity,0,'Divider stops a fast vehicle')
+  const d=idx.closest(p.x,p.z,15,q=>q[0]===17,'walls').d
+  assert.ok(d>p.obstacle.half)
+}
+console.log('Passed controlled drive, reverse, median and all six contact scenarios')
+
+for(const open of [false,true]){
+  const p=explorer(roadPose,'drive'),t=p.mobility.traffic,idx=p.grid.get(p.x,p.z)
+  t.update(p.x,p.z,0,.01,1,p.obstacle,idx)
+  const e=t.graph.edges.find(e=>e.w[3]==='улица Спешилова'&&e.l>140&&e.C<0&&Math.hypot(p.x-e.a.x,p.z-e.a.z)<75)
+  assert.ok(e)
+  const station=(p.x-e.a.x)*e.C+(p.z-e.a.z)*e.S
+  const follower=t.spawn(e,station-31,0)
+  Object.assign(follower,{off:0,offGoal:0,x:p.x-31*e.C,z:p.z-31*e.S,v:14,cruise:14,num:.5})
+  t.cars=[follower];t.moving.clear();t.moving.put(follower)
+  if(!open)for(const off of [-3.7,3.7]){
+    const q=body({x:follower.x-e.S*off+e.C*22,z:follower.z+e.C*off+e.S*22,y:follower.y,a:e.angle,k:1,v:0})
+    t.parked.put(q)
+  }
+  let closest=100,last=-31,advance=0
+  for(let j=0;j<112;j++){
+    t.update(p.x,p.z,(j+1)*.086,.086,1,p.obstacle,idx)
+    assert.ok(t.cars.includes(follower),'No disappearing vehicles')
+    assert.ok(!touches(p.obstacle,follower,.01),'Bumper clearance')
+    assert.ok(!t.parked.hits(follower,.01))
+    const dist=(follower.x-p.x)*e.C+(follower.z-p.z)*e.S
+    closest=Math.min(closest,Math.hypot(follower.x-p.x,follower.z-p.z))
+    advance=Math.max(advance,dist-last)
+    last=dist
+  }
+  if(open)assert.ok(last>24&&Math.abs(follower.off)>3,'Use a free lane')
+  else assert.ok(follower.v<.05&&last<0&&closest>5.7&&closest<7,'Queue behind the player')
+  assert.ok(advance<1.45,'No excessive acceleration after stopping')
+  console.log(open?'Overtake':'Queued',closest.toFixed(2)+' m closest centre distance')
+}
+
+{
+  const player=new Explorer(new LocalGrid(),view,{traffic:new RoadTraffic()})
+  for(const place of [...highlights,...neighbourhoods]){
+    player.visit(place)
+    assert.ok(player.pose.every(Number.isFinite)&&Number.isFinite(player.focus.y),place.title)
+  }
+  const rides=createPark(view,mesh)
+  for(const d of [1440,540,120,931,2704])rides(17.5,d)
+  view.scene.traverse(o=>{
+    if(!o.isMesh)return
+    assert.ok(o.geometry.attributes.position.data.array.every(Number.isFinite))
+    if(o.isInstancedMesh)assert.ok(o.instanceMatrix.array.every(Number.isFinite))
+  })
+  console.log('Reached all',highlights.length,'guide stops and',neighbourhoods.length,'neighbourhoods, checked both ride meshes')
+}
+
+import {stock,consist,carsFor,deckHeight} from '../src/rail-spec'
+import {dzPoint,dzLocal,pierBlocked} from '../src/rail-crossing'
+import {railBed,bridgeY} from '../src/geo'
+import {railLines,boardLabels} from '../src/railway'
+import {tramMesh} from '../src/trams'
+import {trainMesh} from '../src/trains'
+import {Mobility,Glows} from '../src/mobility'
+
+{
+  // Reproduce the user's drive from the university side, in both directions.
+  for(const [sign,start,heading] of [[1,-36,2.071],[-1,30,2.071-Math.PI]]){
+    const p=explorer([...dzPoint(4.46,start),2.45,heading,.02],'drive')
+    let did=false
+    run(p,54,{f:1},.096,()=>{
+      const [u,v]=dzLocal(p.x,p.z)
+      if(Math.abs(v)<5.22){
+        did=true
+        assert.ok(Math.abs(u)<8.52&&u>-.35,'Use the road opening')
+        assert.ok(!pierBlocked(p.x,p.z,1.1))
+        assert.ok(railBed(p.x,p.z)-1.84-p.y>5.15)
+      }
+    })
+    assert.ok(did&&dzLocal(p.x,p.z)[1]*sign>12,'Cleared both rail decks '+p.pose)
+  }
+  const lines=railLines()
+  assert.equal(lines.filter(l=>!l.train).length,8)
+  assert.equal(lines.filter(l=>l.train).length,8)
+  for(const line of lines){
+    for(const j of line.bridges)if(j>=0)assert.equal(city.br[j][0],line.train?7:8)
+    for(let j=1;j<line.d.length;j++)assert.ok(line.d[j]>line.d[j-1])
+    if(line.loop)assert.ok(Math.hypot(line.x[0]-line.x.at(-1),line.z[0]-line.z.at(-1))<.5)
+    for(let j=0;j<line.length;j+=5)assert.ok(Number.isFinite(line.point(j).y))
+  }
+  // All bodies at all detail levels must be renderable, with different
+  // topology for the three trams and the shorter illuminated car.
+  const counts=new Set()
+  for(const tag of Object.keys(stock))for(let q=0;q<3;q++){
+    const tram=Number.isFinite(+tag)||tag==='middle'||tag==='reverse'
+    const mesh=tram?tramMesh(tag,q,true):trainMesh(tag,q)
+    assert.ok(mesh.v.length&&mesh.v.every(Number.isFinite),tag)
+    if(!q&&Number.isFinite(+tag))counts.add(mesh.v.length)
+  }
+  assert.equal(counts.size,4)
+  console.log('Drove both ways below the twin railway decks, validated',lines.length,'paths and',Object.keys(stock).length*3,'rail meshes')
+}
+
+{
+  const world={items:new Map(),water:null}
+  const view={camera:new THREE.PerspectiveCamera(59,16/9),scene:new THREE.Scene(),high:true,season:'winter',light:'day',weather:'clear',canvas:{height:720},u:{lampTime:{value:.84},density:{value:.0003}}}
+  const glows=new Glows(view),m=new Mobility(view,world,glows)
+  const p=new Explorer(new LocalGrid(),view,m)
+  for(const train of [false,true]){
+    const mode=train?'train':'tram',list=carsFor(train,true)
+    p.asyncPose([-2155,-937,2,0,0])
+    for(const [i,model] of list.entries()){
+      assert.ok(p.switchTo(mode,i?null:model))
+      const r=p.ride
+      assert.equal(r.model,model)
+      assert.equal(r.parts.length,consist[model].length)
+      assert.ok(r.board>=0&&boardLabels[r.board])
+      for(let j=0;j<3;j++){
+        assert.equal(p.camMode,j)
+        p.update(.033,j)
+        glows.begin();m.update(p.x,p.z,j,.033,p);glows.end()
+        assert.ok(p.pose.every(Number.isFinite))
+        assert.ok(r.active,'Missing ride '+r.model)
+        for(const u of r.parts)assert.ok([...m.batches.entries].some(([k,b])=>String(k).startsWith(u.tag+':')&&b.count>0))
+        p.viewToggle()
+      }
+    }
+  }
+  assert.ok(m.traffic.rail.runs.some(r=>r.model==='5876'))
+  m.traffic.rail.season(false)
+  assert.ok(m.traffic.rail.runs.every(r=>r.model!=='5876'))
+  console.log('All six choices and three camera positions, seasonal fleet and occupied track bodies passed')
+}
+
+function rideTest(dt,duration){
+  const traffic=new RoadTraffic(),grid=new LocalGrid(),world={items:new Map()}
+  const player=new Explorer(grid,view,{traffic},[-2190,-966.6,2.45,2.034,.1])
+  const people=new People(view,world,grid,traffic)
+  for(const c of nearby(player.x,player.z,254)){
+    const tiles=nearby(c.x+256,c.z+256,504)
+    const {parked,active}=town(c,new MeshBuilder(),tiles,0,new StreetIndex(tiles))
+    world.items.set(c,{level:0,parked,active})
+  }
+  assert.ok(player.switchTo('tram','5865'))
+  const tr=player.ride
+  assert.equal(tr.route,'7')
+  const begin=tr.s
+  let overlap=0,trainAbove=false,passing=false,crossed=false,opened=false,movedOff=false,segments=0
+  for(let t=0;t<duration;t+=dt){
+    player.update(dt,t)
+    const {x,z}=player.camera
+    traffic.park(world,x,z,null)
+    traffic.update(x,z,t,dt,1,null,grid.get(x,z))
+    people.update(x,z,t,dt,player,{people:1})
+    assert.ok(tr.active&&player.pose.every(Number.isFinite))
+    assert.ok(!pierBlocked(x,z,.17),'Pier in camera')
+    if(tr.at&&tr.door>.99){
+      assert.equal(tr.v,0)
+      assert.equal(tr.at[1],'Университет')
+      opened=true
+    }
+    if(opened&&tr.v>.1&&!tr.door)movedOff=true
+    trainAbove=traffic.rail.active.some(r=>r.train&&r.parts.some(u=>Math.hypot(u.x+2168,u.z+950)<14))
+    for(const u of tr.parts){
+      const [a,b]=dzLocal(u.x,u.z)
+      assert.ok(!pierBlocked(u.x,u.z,u.radius))
+      if(Math.abs(b)<5){
+        assert.ok(railBed(u.x,u.z)-1.84-u.y>6.14,'Pantograph fits')
+        crossed=true
+        if(trainAbove)passing=true
+      }
+      if(traffic.peds.hits(u,0)||traffic.parked.hits(u,0)||traffic.moving.near(u.x,u.z,35,q=>q.owner!==tr&&touches(q,u,0)))overlap++
+      segments++
+      const d=tr.s-u.offset,h=u.wheelbase*.5
+      for(const s of [-1,1]){
+        const bogie=tr.line.point(d+s*h)
+        assert.ok(Math.hypot(bogie.x-u.x-u.C*s*h,bogie.z-u.z-u.S*s*h)<.14)
+      }
+    }
+  }
+  assert.equal(overlap,0)
+  assert.ok(crossed&&passing&&tr.s-begin>76)
+  if(duration>30)assert.ok(opened&&movedOff,'Doors must close and tram depart')
+  console.log('Route 7 ·',segments,'section samples,',Math.round(tr.s-begin),'m, zero overlaps, trains above street traffic')
+}
+rideTest(.096,35)
+rideTest(1/60,11)
