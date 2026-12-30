@@ -298,8 +298,9 @@ export class RoadTraffic{
           const hidden=!view.actor(car.x,car.y+1,car.z,18)
           const interval=hidden?.128:dist>590?.064:0
           if(interval){
-            if(car.debt==null)car.debt=-interval*(car.id%13)/13
-            if(car.debt+dt<interval){car.debt+=dt;continue}
+            const due=car.debt==null?interval*(car.id%13+1)/13:interval
+            const accumulated=(car.debt||0)+dt
+            if(accumulated<due&&accumulated+dt<=.15){car.debt=accumulated;continue}
           }
         }
         dt=Math.min(.15,dt+Math.max(0,car.debt||0));car.debt=0
@@ -337,7 +338,11 @@ export class RoadTraffic{
         // test below still guards every centimetre of actual movement.
         if(!walk&&q.edge&&q.wait>.74&&car.wait>.86&&car.id<q.id&&C>.5&&F<half+q.half-.65)return
         const next=walk?0:Math.max(0,(q.v||0)*C)
-        const space=Math.max(0,gap-(walk?1.58:1.32))
+        // Leave the driver's car room to reverse out of a dead end or
+        // straighten up. Don't push a queue through a crossing behind it.
+        const following=q===this.player&&q.k===12&&C>.78&&!car.gate
+        const space=Math.max(0,gap-(walk?1.58:following?4.45:1.32))
+        if(following&&gap<9&&side<car.radius+q.radius+.1)hard=Math.min(hard,Math.max(0,gap-3.52))
         const safe=Math.max(0,Math.sqrt(4+next*next+space*9)-2)
         if(safe<speed){speed=safe;leader=!walk&&C>.86&&next<car.cruise*.52?q:null}
         if(gap<5&&side<car.radius+q.radius+.05)hard=Math.min(hard,Math.max(0,gap-.38))

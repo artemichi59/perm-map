@@ -97,7 +97,8 @@ assert.ok(mid&&wallAt(divider,mid.x,mid.z,.21))
 assert.ok(!wallAt(divider,-6128,-6061,.9))
 assert.ok(!touches(personBody(2,4,2),body({x:2,y:11,z:2,a:0,k:12})))
 assert.ok(touches(body({x:1,y:3,z:3,a:1.2,k:3}),body({x:2,y:3,z:2,a:0,k:12})))
-function scenario(start,drive,duration,dt,density){
+function scenario(start,drive,duration,dt,density,culled=false){
+  const visible={...view,actor:(x,y,z)=>x>start[0]}
   const traffic=new RoadTraffic(),grid=new LocalGrid()
   const player=new Explorer(grid,view,{traffic},start)
   const idx=grid.get(player.x,player.z)
@@ -107,7 +108,8 @@ function scenario(start,drive,duration,dt,density){
     const {parked,active}=town(c,g,nearby(c.x+256,c.z+256,504),0,new StreetIndex(nearby(c.x+256,c.z+256,504)))
     world.items.set(c,{level:0,parked,active})
   }
-  const people=new People(view,world,grid,traffic)
+  if(culled)world.parkingRevision=1
+  const people=new People(culled?visible:view,world,grid,traffic)
   traffic.park(world,player.x,player.z,null)
   assert.ok(player.switchTo(drive?'drive':'walk'))
   let overlaps=0,between=0,walker=0,stalled=0,frames=0,samples=0
@@ -117,8 +119,10 @@ function scenario(start,drive,duration,dt,density){
     const {x,z}=player
     const keys={f:!drive&&t<2?1:0,l:0,up:0,down:0}
     player.update(dt,t,keys)
+    if(culled&&frames===17)world.parkingRevision++
     traffic.park(world,x,z,player.obstacle)
-    traffic.update(x,z,t,dt,density,player.obstacle,idx)
+    if(culled)assert.equal(traffic.parkRevision,world.parkingRevision)
+    traffic.update(x,z,t,dt,density,player.obstacle,idx,culled?visible:null)
     people.update(x,z,t,dt,player,{people:1})
     maxPeds=Math.max(people.count,maxPeds)
     const local=[...traffic.cars,...traffic.rail.active.flatMap(r=>r.parts)].filter(c=>Math.hypot(x-c.x,z-c.z)<137)
@@ -145,6 +149,7 @@ function scenario(start,drive,duration,dt,density){
 scenario([-1713,-3899,2,-1.01,0],true,46,.072,1)
 scenario([423,-1210,3,0,0],false,15,.05,.84)
 scenario([-6128,-6061,2.5,1.7,0],true,10,.096,1)
+scenario([423,-1210,3,0,0],true,12,1/30,1,true)
 
 // Travel with the same velocity, steering and collision integrator as the app.
 // Geometric surface probes alone would miss obstacles along a stair flight.
@@ -226,7 +231,47 @@ for(const mode of ['drive','walk'])for(const type of ['moving','peds','parked'])
   const d=idx.closest(p.x,p.z,15,q=>q[0]===17,'walls').d
   assert.ok(d>p.obstacle.half)
 }
-console.log('Passed controlled drive, reverse, median and all six contact scenarios')
+for(const dt of [1/60,1/20,1/15,.096]){
+  const p=explorer(roadPose,'drive'),t=p.mobility.traffic,o=p.obstacle
+  const gap=o.half+.31+.13
+  const person=t.peds.put(personBody(o.x+o.C*gap,o.y,o.z+o.S*gap))
+  run(p,Math.round(1/dt),{touchDrive:true,f:-1,l:.07},dt,()=>assert.ok(!touches(p.obstacle,person,0)))
+  assert.ok(p.velocity<-3&&Math.hypot(p.x-o.x,p.z-o.z)>1.6,'Can reverse away from person at bumper')
+  run(p,Math.ceil(.43/dt),{touchDrive:true,brake:true},dt)
+  assert.equal(p.velocity,0)
+  assert.ok(p.recoverCar()&&!p.occupied(p.obstacle,.1)&&Math.hypot(p.x-person.x,p.z-person.z)>3)
+  t.peds.clear()
+  const car=explorer(roadPose,'drive')
+  run(car,Math.round(1.75/dt),{touchDrive:true,f:1},dt)
+  assert.ok(car.velocity>9)
+  run(car,Math.ceil(.89/dt),{touchDrive:true,brake:true},dt)
+  assert.equal(car.velocity,0)
+  run(car,Math.ceil(1/dt),{touchDrive:true,f:1},dt)
+  run(car,Math.ceil(1.5/dt),{touchDrive:true},dt)
+  assert.equal(car.velocity,0,'Letting go brings the car to rest')
+}
+{
+  const p=explorer(roadPose,'drive'),t=p.mobility.traffic,o=p.obstacle
+  const people=new People(view,{items:new Map()},p.grid,t)
+  const a=personBody(o.x+o.C*4.2,o.y,o.z+o.S*4.2)
+  const walker={tag:3,speed:0,id:1,rate:.5,l:5,scale:1}
+  const state={u:2,dir:1,cycle:0,rate:0,pause:0,a:0,body:a,passing:0,inRoad:true}
+  people.states.set(3,state)
+  people.put=()=>{} // No actor buffer is needed for this physics probe.
+  const dt=1/15
+  for(let j=0;j<32;j++){
+    t.peds.clear();t.peds.put(state.body)
+    p.update(dt,j*dt,{f:1,l:0,touchDrive:true})
+    t.player=p.obstacle
+    const {x,z}=state.body
+    people.people.clear()
+    people.walk(walker,p.grid.get(o.x,o.z),o.x,o.z,o.y,220,j*dt,dt)
+    assert.ok(Math.hypot(state.body.x-x,state.body.z-z)<=.24)
+    assert.ok(!touches(p.obstacle,state.body,0))
+  }
+  assert.ok(Math.hypot(p.x-o.x,p.z-o.z)>6.5,'Walker steps clear and the car continues')
+}
+console.log('Passed assisted stops, low-FPS recovery, pedestrian yielding, reverse, median and all contact scenarios')
 
 for(const open of [false,true]){
   const p=explorer(roadPose,'drive'),t=p.mobility.traffic,idx=p.grid.get(p.x,p.z)
@@ -253,7 +298,16 @@ for(const open of [false,true]){
     last=dist
   }
   if(open)assert.ok(last>24&&Math.abs(follower.off)>3,'Use a free lane')
-  else assert.ok(follower.v<.05&&last<0&&closest>5.7&&closest<7,'Queue behind the player')
+  else{
+    assert.ok(follower.v<.05&&last<0&&closest>8&&closest<10,'Queue with room to reverse')
+    const X=p.x,Z=p.z
+    for(let j=0;j<17;j++){
+      p.update(.067,10+j*.067,{f:-1,l:.13,touchDrive:true})
+      t.update(p.x,p.z,10+j*.067,.067,1,p.obstacle,idx)
+      assert.ok(!touches(follower,p.obstacle,0))
+    }
+    assert.ok(Math.hypot(X-p.x,Z-p.z)>1.8,'Player can back out in a queue')
+  }
   assert.ok(advance<1.45,'No excessive acceleration after stopping')
   console.log(open?'Overtake':'Queued',closest.toFixed(2)+' m closest centre distance')
 }

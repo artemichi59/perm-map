@@ -35,3 +35,44 @@ assert(!new URL(viewLink('https://example.org',view,false)).searchParams.has('pi
 setLanguage('ru')
 assert.equal(tr('Настройки'),'Настройки')
 console.log('Settings, bilingual UI, place names, tour hints and coordinate links passed.')
+
+import {DriveInput} from '../src/drive-pad.js'
+const pad=new DriveInput()
+pad.turn(13,.05)
+assert.equal(pad.steer,0)
+pad.turn(13,.48)
+assert.ok(pad.steer>.1&&pad.steer<.4)
+pad.press(21,'gas')
+pad.turn(21,-1)
+assert.ok(pad.gas===1&&pad.steer>0)
+pad.press(21,'brake')
+pad.release(21)
+assert.ok(pad.braking&&!pad.gas&&pad.steer>0)
+pad.release(13)
+pad.press(15,'reverse')
+assert.ok(!pad.braking&&pad.gas===-1&&!pad.steer)
+pad.press(16,'brake')
+pad.press(18,'gas')
+pad.release(16)
+assert.ok(pad.braking&&pad.gas===0)
+pad.clear()
+assert.ok(!pad.used&&!pad.braking&&pad.gas===0&&pad.held.size===0)
+console.log('Independent steering, pedal changes and latched brake passed.')
+
+import {full,toggleFullscreen} from '../src/fullscreen.js'
+const d={documentElement:{requestFullscreen:()=>{d.fullscreenElement=d.documentElement}},exitFullscreen:()=>{d.fullscreenElement=null}}
+assert.ok(await toggleFullscreen(d)&&full(d))
+assert.ok(await toggleFullscreen(d)&&!full(d))
+d.fullscreenEnabled=false
+assert.equal(await toggleFullscreen(d),false)
+d.documentElement.webkitRequestFullscreen=()=>{d.webkitFullscreenElement=d.documentElement}
+d.webkitExitFullscreen=()=>{d.webkitFullscreenElement=null}
+assert.ok(await toggleFullscreen(d)&&full(d))
+assert.ok(await toggleFullscreen(d)&&!full(d))
+const manifest=JSON.parse(readFileSync('public/manifest.webmanifest'))
+assert.equal(manifest.display,'fullscreen')
+for(const {src,sizes} of manifest.icons){
+  const png=readFileSync('public/'+src)
+  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),sizes)
+}
+console.log('Fullscreen enter / exit, WebKit, fallback and home screen icons passed.')

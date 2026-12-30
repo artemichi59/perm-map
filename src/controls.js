@@ -1,4 +1,5 @@
 import {clamp} from './geo'
+import {DriveInput,bindDrivePad} from './drive-pad'
 import {modes} from './player'
 
 const digits=Object.fromEntries(Object.entries(modes).map(([m,{key}])=>['Digit'+key,m]))
@@ -8,6 +9,8 @@ export class Controls{
     this.player=player;this.ui=ui
     this.touch={f:0,l:0}
     this.drag=null;this.active=null;this.jump=false
+    const pad=this.pad=new DriveInput()
+    const clearPad=bindDrivePad(pad,action,()=>player.mode==='drive'&&!ui.modal)
     const analog=document.getElementById('joystick')
     const grip=analog.querySelector('i')
     const touches=new Map()
@@ -16,13 +19,15 @@ export class Controls{
       return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0
     }
     const clear=()=>{
-      down.clear();touches.clear();this.jump=false
+      down.clear();touches.clear();this.jump=false;clearPad()
+      for(const el of document.querySelectorAll('.tap.pressed'))el.classList.remove('pressed')
       this.drag=this.active=null;this.touch={l:0,f:0}
       grip.style.transform='none'
       canvas.classList.remove('drag')
     }
     this.clear=clear
     addEventListener('blur',clear)
+    addEventListener('orientationchange',clear)
     addEventListener('visibilitychange',clear)
     addEventListener('keydown',e=>{
       const k=e.code
@@ -35,6 +40,7 @@ export class Controls{
       if(ui.modal&&k!=='KeyM'&&k!=='KeyH'&&k!=='Slash'&&k!=='KeyP')return
       if(e.target.matches('button,a[href]')&&(k==='Space'||k==='Enter'))return
       if(digits[k]&&!e.repeat){e.preventDefault();action('mode',digits[k]);return}
+      if(k==='KeyZ'&&player.mode==='drive'&&!ui.modal){if(!e.repeat)action('resetCar');return}
       const shortcut={KeyM:'map',KeyP:'photo',KeyH:'hide',KeyF:'screen',KeyT:'cycleTime',KeyG:'climate',KeyR:'routes',KeyV:'view',KeyN:'north',KeyK:'search',KeyB:'save',KeyX:'sound',KeyE:'interact',KeyL:'home',Slash:e.shiftKey?'help':'search',F1:'help',Backquote:'stats'}[k]
       if(shortcut){
         e.preventDefault()
@@ -45,6 +51,7 @@ export class Controls{
         e.preventDefault()
         if(!e.repeat&&k==='Space')this.jump=true
         if(!k.startsWith('Shift'))action('manual')
+        if(k!=='Space'&&pad.used)clearPad()
         down.add(k)
       }
     })
@@ -122,10 +129,12 @@ export class Controls{
   read(){
     const key=(...a)=>a.some(c=>this.down.has(c))?1:0
     const jump=this.jump;this.jump=false
+    const pad=this.pad,drive=this.player.mode==='drive'&&pad.used
     return {
-      f:key('KeyW','ArrowUp')-key('KeyS','ArrowDown')+this.touch.f,
-      l:key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+this.touch.l,
-      up:key('Space'),down:key('KeyC','KeyQ'),fast:!!key('ShiftLeft','ShiftRight'),brake:!!key('Space'),jump
+      touchDrive:drive,
+      f:drive?pad.gas:key('KeyW','ArrowUp')-key('KeyS','ArrowDown')+this.touch.f,
+      l:drive?pad.steer:key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+this.touch.l,
+      up:key('Space'),down:key('KeyC','KeyQ'),fast:!!key('ShiftLeft','ShiftRight'),brake:!!key('Space')||drive&&pad.braking,jump
     }
   }
 }

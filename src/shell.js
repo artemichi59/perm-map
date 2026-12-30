@@ -36,6 +36,7 @@ export function shell(){
         <div class="glass zoom">${btn('in','plus','Приблизить')}${btn('out','minus','Отдалить')}</div>
         ${btn('screen','screen','Во весь экран (F)','glass square')}
         ${btn('view','view','Сменить вид (V)','glass square changeView')}
+        ${btn('resetCar','refresh','Вернуть машину на дорогу (Z)','glass square recover')}
       </div>
       <div id="corner">
         <div class="miniTools">
@@ -61,6 +62,17 @@ export function shell(){
       </footer>
       <div id="joystick" aria-label="Джойстик"><i></i></div>
       <div id="touch">${tap('Space','lift','Вверх, прыжок или тормоз')}${tap('KeyC','sink','Снижение')}${tap('ShiftLeft','speed','Ускорить')}</div>
+      <div id="drivePad" role="group" aria-label="Управление машиной">
+        <div id="steer" class="glass" role="slider" tabindex="0" aria-label="Руль" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+          ${icon('back',23)}<i>${icon('wheel',30)}</i>${icon('right',23)}
+        </div>
+        <div id="drivePedals">
+          <div class="odometer glass"><strong id="driveSpeed"></strong></div>
+          <button data-pedal="reverse" class="glass" aria-label="Задний ход" aria-pressed="false">R</button>
+          <button data-pedal="brake" class="glass" aria-pressed="false">${icon('brake',24)}<span>Тормоз</span></button>
+          <button data-pedal="gas" class="glass" aria-pressed="false">${icon('gas',24)}<span>Газ</span></button>
+        </div>
+      </div>
       <div id="more" class="pop glass" hidden></div>
       <div id="fleet" class="pop glass" role="group" aria-label="Выбор трамвая или поезда" hidden></div>
       <div id="trip" class="glass" hidden></div>

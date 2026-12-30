@@ -1,3 +1,4 @@
+import {toggleFullscreen,full} from './fullscreen'
 import {mapsLink} from './view-link'
 import {capture,composeShare,staging} from './postcard'
 import {composeReport,checkInbox} from './feedback'
@@ -22,7 +23,7 @@ export function load(k,fallback){
   try{return JSON.parse(localStorage.getItem('perm1.'+k))??fallback}catch{return fallback}
 }
 const same=(a,b)=>a&&b&&Math.hypot(a.x-b.x,a.z-b.z)<3
-const isTouch=()=>matchMedia('(pointer: coarse)').matches
+const isTouch=()=>matchMedia('(pointer: coarse), (max-width: 550px), (max-height: 500px) and (max-width: 999px)').matches
 const regionLabel=(p,cat)=>cat.region(p.x,p.z).name
 const lookNear=(x,z)=>waterAt(x,z)
 export class Interface{
@@ -35,6 +36,21 @@ export class Interface{
     this.action=this.action.bind(this)
     this.saved=load('views',[]).filter(p=>p&&p.pose?.length===5&&p.pose.every(Number.isFinite)&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,100)
     this.updateLabels=shell();dock('fly');sunLabel(view)
+    const syncScreen=this.syncScreen=()=>{
+      const on=full(document)
+      const title=tr(on?'Выйти из полного экрана (F)':'Во весь экран (F)')
+      const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches
+      const fixed=!on&&(matchMedia('(display-mode: fullscreen)').matches||app&&!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)
+      for(const b of document.querySelectorAll('[data-action=screen]')){
+        b.hidden=fixed
+        b.title=title;b.setAttribute('aria-label',title)
+        b.querySelector('svg').outerHTML=icon(on?'leaveScreen':'screen',b.closest('#rail')?21:17)
+        const label=b.querySelector('span')
+        if(label)label.textContent=tr(on?'Выйти из полного экрана':'Полный экран')
+      }
+    }
+    for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncScreen)
+    syncScreen()
     if(staging){
       const tag=document.createElement('span');tag.className='channelTag';tag.textContent=tr('Тест')
       document.querySelector('.brand').append(tag)
@@ -252,6 +268,7 @@ export class Interface{
       ['area',ride.model==='452'||ride.model==='freight'?name:ride.nextStop],
       ['speed',(ride.at?tr('Остановка'):ride.destination)+(ride.v>.15?' · '+Math.round(ride.v*3.6)+' '+tr('км/ч'):'')]
     ]:[['district',area.name],['area',name],['speed',wh+pace]]
+    if(p.mode==='drive')details.push(['driveSpeed',(p.velocity<-.08?'R':'D')+' · '+Math.round(Math.abs(p.velocity)*3.6)+' '+tr('км/ч')])
     for(const [k,t] of details){
       const el=$(k)
       if(el.textContent!==t)el.textContent=t
@@ -291,7 +308,7 @@ export class Interface{
     if((m==='tram'||m==='train')&&!this.options.traffic){this.options.traffic=1;this.persist()}
     const success=this.player.switchTo(m,vehicle)
     this.rescan()
-    this.toast(success?isTouch()?modes[m].label:modes[m].hint:'Поблизости нет подходящего места',success?3650:2500)
+    this.toast(success?isTouch()?m==='drive'?'Слева руль, справа педали. Нажмите тормоз для остановки.':modes[m].label:modes[m].hint:'Поблизости нет подходящего места',success?3650:2500)
   }
   stopTour(){
     if(!this.tour)return
@@ -392,6 +409,12 @@ export class Interface{
         if(v!==p.ride?.model)this.mode(v==='express'||v==='freight'?'train':'tram',v)
         break
       case 'mode':this.mode(v);break
+      case 'resetCar':
+        if(p.mode!=='drive')break
+        this.close();this.dismiss()
+        if(p.recoverCar()){this.rescan();this.toast('Машина снова на дороге',1700)}
+        else this.toast('Поблизости нет свободной полосы')
+        break
       case 'north':
         this.stopTour()
         if(['walk','fly','roof','skate'].includes(p.mode))p.yaw=0
@@ -442,8 +465,11 @@ export class Interface{
       case 'capture':case 'mail':await this.dispatchPostcard?.(v);break
       case 'photo':await this.photo();break
       case 'screen':
-        try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
-        catch{this.toast('Полноэкранный режим недоступен в этом окне')}
+        this.close()
+        try{
+          if(!await toggleFullscreen(document))this.open('screenHelp')
+          this.syncScreen()
+        }catch{this.open('screenHelp')}
         break
       case 'cycleTime':{
         const a=Object.keys(climates)
@@ -451,7 +477,7 @@ export class Interface{
       }
       case 'language':{
         setLanguage(v)
-        this.updateLabels();this.guide.updateLabels()
+        this.updateLabels();this.guide.updateLabels();this.syncScreen()
         const tag=document.querySelector('.channelTag')
         if(tag)tag.textContent=tr('Тест')
         const inbox=document.querySelector('.feedbackButton')
@@ -503,6 +529,13 @@ export class Interface{
     if(this.a!==angle){
       this.a=angle
       $('bearing').style.transform='rotate('+(-angle)+'rad)'
+    }
+    if(this.player.mode==='drive'&&!this.modal&&this.player.blockedFor>.84&&t>(this.nextRecoveryHint||0)){
+      this.toast(isTouch()?'Путь занят. Круглая стрелка вернёт машину на дорогу.':'Путь занят. Нажмите Z, чтобы вернуться на дорогу.',3100)
+      const el=document.querySelector('#rail .recover')
+      el.classList.add('suggested')
+      setTimeout(()=>el.classList.remove('suggested'),3100)
+      this.nextRecoveryHint=t+18
     }
     if(t-this.lastInfo>.26){
       this.lastInfo=t

@@ -227,14 +227,38 @@ export class People{
     }else if(s.credit)s.credit+=dt
     if(s.credit){dt=Math.min(.185,s.credit);s.credit=0}
     const raw=walker.speed
+    // Give the player room to pull out, including in reverse. Retain the
+    // path coordinate while yielding so returning to it is a walk, not a snap.
+    const car=this.traffic.player
+    let yielded=0
+    if(car?.k===12&&!s.onRail&&Math.abs(car.y-prev.y)<2.35){
+      const dx=prev.x-car.x,dz=prev.z-car.z
+      const direction=Math.abs(car.v)>.35?Math.sign(car.v):car.intent
+      const forward=direction*(dx*car.C+dz*car.S),side=dz*car.C-dx*car.S
+      const safe=car.radius+prev.radius+.45
+      if(direction&&forward>.05&&forward<car.half+Math.min(13,2.83+Math.abs(car.v)*1.32)&&Math.abs(side)<safe){
+        const sign=Math.sign(side)||s.dir
+        const ds=Math.min(dt*2.3,.24,safe-Math.abs(side))
+        const a=prev.x-car.S*sign*ds,b=prev.z+car.C*sign*ds
+        const q=s.temp??personBody(0,0,0,prev.radius)
+        q.x=a;q.z=b;q.y=surface(a,b)
+        if(!staticHit(q)&&Math.abs(q.y-prev.y)<.35&&!this.occupied(q,prev)&&
+          (deck||!index.track(a,b,q.y,.73))&&(deck||bridge||s.inRoad||!street(a,b))&&
+          (!bridge||deck||index.overlaps(a,b,-.34,null,r=>r===w))){
+          s.temp=prev;s.body=q;yielded=ds
+          s.a=lerpAngle(s.a,Math.atan2(car.C*sign,-car.S*sign),1-Math.exp(-dt*14))
+          s.rate=0;s.pause=.62;s.stuck=0
+        }
+      }
+    }
     s.pause=Math.max(0,s.pause-dt)
     s.rate+=clamp((s.pause?0:raw)-s.rate,-dt*4.93,dt*2.42)
     const end=s.u+s.dir*s.rate*dt
     if(end<.03||end>l-.03){
       s.dir*=-1;s.pause=.43+rate*1.45;s.rate=0;s.u=clamp(end,.04,l-.04)
     }
-    let moved=0
-    if(s.rate>.001){
+    let moved=yielded
+    if(!yielded&&s.rate>.001){
       const [X,Z,angle]=along(p,end,offset)
       const tangent=angle+(s.dir<0?Math.PI:0)
       const q=s.temp??personBody(0,0,0,prev.radius)

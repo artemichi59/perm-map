@@ -77,7 +77,7 @@ export class Explorer{
     this.yaw=this.camera.yaw;this.pitch=this.camera.pitch
     this.air=false;this.velocity=0;this.vx=this.vz=this.vy=0;this.steering=0
     this.vehicle=this.avatar=this.obstacle=this.ride=this.building=null
-    this.orbit=0;this.roll=0;this.camMode=0
+    this.blockedFor=0;this.orbit=0;this.roll=0;this.camMode=0
     this.body=this.yaw;this.camDistance=1;this.speed=0
     this.mode='fly';this.fov=59
     this.targetFov=this.fov
@@ -132,6 +132,57 @@ export class Explorer{
     const t=this.mobility.traffic
     return t.moving.hits(q,pad)||t.parked.hits(q,pad)||t.peds.hits(q,pad+.1)
   }
+  roadSlot(idx,x,z,heading,recover=false){
+    let road=idx.closest(x,z,274,w=>w[0]<=3&&w[1]>3.41)
+    if(!road&&recover)return null
+    if(!road)road=nearestRoad(x,z,1250,w=>w[0]<=3&&w[1]>3.3)
+    if(!road)road=nearestRoad(638,-1044,170,w=>w[0]===1)
+    if(!road)return null
+    const a=road.a+((road.w[2]&1)||Math.cos(heading-road.a-PI/2)>=0?0:PI)
+    // Try adjacent lanes and progress along the actual polyline. Road bends
+    // and one-way restrictions are respected when a spot is occupied.
+    const dir=Math.cos(a-road.a)>0?1:-1
+    const path=road.w[4],distance=road.dist??0
+    let slot=null
+    for(const pad of [1.36,.18]){
+      for(const d of [0,6.8,-6.8,13,-13,21,-21,32,-32,48,-48,67,-67]){
+        const u=road.dist==null?road.x+d*Math.cos(a):along(path,Math.max(0,distance+d*dir))[0]
+        const v=road.dist==null?road.z+d*Math.sin(a):along(path,Math.max(0,distance+d*dir))[1]
+        const target=d===0?road:idx.closest(u,v,12,w=>w[0]<=3&&w[1]>3.44)
+        if(!target)continue
+        const theta=target.a+((target.w[2]&1)||Math.cos(a-target.a)>0?0:PI)
+        for(const laneNum of [.57,.16,.96]){
+          const shift=lane(target.w,laneNum)
+          const px=target.x-Math.sin(theta)*shift,pz=target.z+Math.cos(theta)*shift
+          const b=body({x:px,z:pz,y:roadY(target.w,px,pz)+.028,a:theta,k:12})
+          if(recover&&(Math.hypot(px-x,pz-z)<5||Math.abs(b.y-this.y)>5||!inBounds(px,pz)))continue
+          if(this.occupied(b,pad)||drivingBlocked(idx,b)||idx.track(px,pz,b.y,.46))continue
+          if(recover){
+            // Check ahead of both bumpers, including track crossings. A slot
+            // must have space to pull away in the direction it faces.
+            const nose=body({x:px+b.C*3.4,z:pz+b.S*3.4,y:b.y,a:theta,k:12})
+            if(drivingBlocked(idx,nose)||this.occupied(nose,.43)||idx.track(nose.x,nose.z,b.y,b.radius)||
+              idx.track(px-b.C*2,pz-b.S*2,b.y,b.radius)||idx.track(px,pz,b.y,b.radius))continue
+          }
+          slot=b;break
+        }
+        if(slot)break
+      }
+      if(slot)break
+    }
+    return slot
+  }
+  recoverCar(){
+    if(this.mode!=='drive')return false
+    const slot=this.roadSlot(this.grid.get(this.x,this.z),this.x,this.z,this.yaw,true)
+    this.blockedFor=this.velocity=this.speed=this.roll=this.steering=this.orbit=0
+    if(slot){
+      this.x=slot.x;this.z=slot.z;this.y=slot.y;this.yaw=this.body=slot.a+PI/2
+      this.pitch=this.camMode===1?-.062:-.226
+    }
+    this.track(0,neutral);this.applyCamera()
+    return !!slot
+  }
   switchTo(mode,vehicle){
     if(!modes[mode])return false
     const cam=this.camera,prev=this.mode,previous=this.ride
@@ -142,7 +193,7 @@ export class Explorer{
     let x=this.x,z=this.z,y=this.y,idx=this.grid.get(x,z)
     let heading=this.mode==='fly'?cam.yaw:this.yaw
     this.air=false;this.vy=this.vx=this.vz=this.velocity=this.steering=this.speed=0
-    this.orbit=0;this.roll=0;this.camMode=0;this.camDistance=1;this.targetFov=59
+    this.blockedFor=0;this.orbit=0;this.roll=0;this.camMode=0;this.camDistance=1;this.targetFov=59
     this.vehicle=this.avatar=this.obstacle=this.building=this.ride=null
     this.pitch=0
     if(mode==='walk'){
@@ -161,32 +212,7 @@ export class Explorer{
       this.pitch=-.047
     }
     if(mode==='drive'){
-      let road=idx.closest(x,z,274,w=>w[0]<=3&&w[1]>3.41)
-      if(!road)road=nearestRoad(x,z,1250,w=>w[0]<=3&&w[1]>3.3)
-      if(!road)road=nearestRoad(638,-1044,170,w=>w[0]===1)
-      const a=road.a+((road.w[2]&1)||Math.cos(heading-road.a-PI/2)>=0?0:PI)
-      // Try adjacent lanes and progress along the actual polyline. Road bends
-      // and one-way restrictions are respected when a spot is occupied.
-      const dir=Math.cos(a-road.a)>0?1:-1
-      const path=road.w[4],distance=road.dist??0
-      let slot=null
-      for(const pad of [1.36,.18]){
-        for(const d of [0,6.8,-6.8,13,-13,21,-21,32,-32,48,-48,67,-67]){
-          const u=road.dist==null?road.x+d*Math.cos(a):along(path,Math.max(0,distance+d*dir))[0]
-          const v=road.dist==null?road.z+d*Math.sin(a):along(path,Math.max(0,distance+d*dir))[1]
-          const target=d===0?road:idx.closest(u,v,12,w=>w[0]<=3&&w[1]>3.44)
-          if(!target)continue
-          const theta=target.a+((target.w[2]&1)||Math.cos(a-target.a)>0?0:PI)
-          for(const laneNum of [.57,.16,.96]){
-            const shift=lane(target.w,laneNum)
-            const px=target.x-Math.sin(theta)*shift,pz=target.z+Math.cos(theta)*shift
-            const b=body({x:px,z:pz,y:roadY(target.w,px,pz)+.028,a:theta,k:12})
-            if(!this.occupied(b,pad)&&!drivingBlocked(idx,b)&&!idx.track(px,pz,b.y,.46)){slot=b;break}
-          }
-          if(slot)break
-        }
-        if(slot)break
-      }
+      const slot=this.roadSlot(idx,x,z,heading)
       if(!slot){this.setPose(this.pose);return false}
       x=slot.x;z=slot.z;y=slot.y;heading=slot.a+PI/2
       this.pitch=-.226
@@ -334,40 +360,68 @@ export class Explorer{
       else this.body=lerpAngle(this.body,this.yaw,smooth(6))
       this.phase+=dt*(ice?4.18:Math.min(10.9,pace*3.8))
     }else if(mode==='drive'||mode==='boat'){
-      const boat=mode==='boat',top=boat?(fast?37:17):(fast?51:28)
+      const boat=mode==='boat',touch=!boat&&i.touchDrive,top=boat?(fast?37:17):touch?22:fast?51:28
       const reverse=i.f*this.velocity<-.035
       const grip=boat?1:this.view.season==='winter'?.64:1-.21*(this.view.u?.wet?.value||0)
       const deplete=force=>{this.velocity-=clamp(this.velocity,-dt*force,dt*force)}
-      if(i.brake||reverse)deplete(boat?7.7:(i.brake?14.2:9.97)*grip)
+      if(i.brake||reverse)deplete(boat?7.7:(i.brake?(touch?17.5:14.2):touch?13:9.97)*grip)
       else if(i.f){
-        const limit=i.f<0?boat?6:9.3:top
+        const limit=i.f<0?boat?6:touch?5:9.3:top
         if(Math.abs(this.velocity)>limit+.08)deplete(3.81)
         else{
           const force=boat?7.26:((i.f<0?4.93:7.6)-3.7*clamp(Math.abs(this.velocity)/limit))*Math.sqrt(grip)
           this.velocity=clamp(this.velocity+dt*force*i.f,-limit,limit)
         }
-      }else deplete(boat?1.34:1.25+.00248*this.velocity*this.velocity)
+      }else deplete(boat?1.34:touch?5.7:1.25+.00248*this.velocity*this.velocity)
+      this.autoBrake=false
+      if(!boat&&this.velocity&&this.obstacle){
+        const car=this.obstacle,dir=Math.sign(this.velocity)
+        const length=Math.min(34,car.half+1.4+this.velocity*this.velocity*.061)
+        let gap=Infinity
+        this.mobility.traffic.peds.near(this.x+dir*s*length*.5,this.z-dir*c*length*.5,length*.5+2,q=>{
+          if(Math.abs(q.y-this.y)>2.52)return
+          const dx=q.x-this.x,dz=q.z-this.z
+          const d=(s*dx-c*dz)*dir
+          if(d>0&&d<length&&Math.abs(dx*c+dz*s)<car.radius+q.radius+.035)
+            gap=Math.min(gap,d-car.half-q.radius-.46)
+        })
+        const safe=Math.sqrt(Math.max(0,17*gap))
+        if(safe<Math.abs(this.velocity)){
+          this.velocity=dir*safe;this.autoBrake=true
+        }
+      }
       const vel=this.velocity
-      this.steering+=(i.l-this.steering)*smooth(boat?3.22:i.l?6.73:10.3)
+      this.steering+=(i.l-this.steering)*smooth(boat?3.22:touch?(i.l?8.98:15.7):i.l?6.73:10.3)
       // Bicycle-model steering with a speed-sensitive steering lock.
-      const steer=this.steering*(boat?.731:Math.atan(1.068/(2+vel*vel*.026)))
+      const steer=this.steering*(boat?.731:Math.atan((touch?1.18:1.068)/(2+vel*vel*(touch?.039:.026))))
       const rate=boat?steer*clamp(vel/4,-1,1):clamp(vel*Math.tan(steer)/2.72,-1.38,1.38)*Math.sqrt(grip)
       const steps=Math.max(1,Math.ceil((Math.abs(vel)+Math.abs(rate)*2.6)*dt/.29))
       this.roll+=(clamp(-rate*vel*(boat?.015:.0073),-.117,.117)-this.roll)*smooth(6)
       for(let j=0;j<steps;j++){
-        const yaw=this.yaw+rate*dt/steps
-        const x=this.x+Math.sin(yaw)*vel*dt/steps,z=this.z-Math.cos(yaw)*vel*dt/steps
-        const surface=boat?waterAt(x,z):roadSurface(idx,x,z,this.y)
-        let valid=inBounds(x,z)
-        if(boat)valid=valid&&surface===this.y
-        else if(Math.abs(vel)>.001){
-          const test=body({x,z,y:surface,a:yaw-PI/2,k:12})
-          valid=valid&&Math.abs(surface-this.y)<.83&&!drivingBlocked(idx,test)&&!this.occupied(test,.114)
+        // If the inside corner catches an obstacle while backing out,
+        // straighten the wheels before giving up on the manoeuvre.
+        let yaw,x,z,surface,valid=false
+        const t=this.mobility.traffic
+        for(let attempt=0;attempt<(!boat&&Math.abs(rate)>.0001?3:1);attempt++){
+          yaw=this.yaw+rate*dt/steps*(attempt===0?1:attempt===1?.36:0)
+          x=this.x+Math.sin(yaw)*vel*dt/steps;z=this.z-Math.cos(yaw)*vel*dt/steps
+          surface=boat?waterAt(x,z):roadSurface(idx,x,z,this.y)
+          if(!inBounds(x,z))continue
+          if(boat){valid=surface===this.y;break}
+          if(Math.abs(vel)>.001){
+            if(Math.abs(surface-this.y)>=.83)continue
+            const test=body({x,z,y:surface,a:yaw-PI/2,k:12})
+            // All body boxes already include a skin. Leave less space than
+            // stationary walkers (.125) and other vehicles (.084) reserve.
+            if(drivingBlocked(idx,test)||t.moving.hits(test,.036)||t.parked.hits(test,.036)||t.peds.hits(test,.043))continue
+          }
+          valid=true;break
         }
         if(!valid){this.velocity=0;this.roll*=.47;break}
         this.distance+=vel*dt/steps
         this.x=x;this.z=z;this.y=surface;this.yaw=yaw
       }
+      this.blockedFor=!boat&&i.f&&!i.brake&&Math.abs(this.velocity)<.04?this.blockedFor+dt:0
     }else if(mode==='glide'){
       this.steering+=(l-this.steering)*smooth(2.75)
       this.yaw+=dt*this.steering*.736
@@ -417,8 +471,8 @@ export class Explorer{
         const ix=this.grid.get(x,z)
         slope=clamp((roadSurface(ix,x+S*L,z-C*L,y)-roadSurface(ix,x-S*L,z+C*L,y))/(2*L),-.395,.395)
       }
-      if(!glide)this.vehicle={k:boat?7:12,x,y:y+(boat?.029*Math.cos(time*2):.032),z,a:yaw-PI/2,pitch:boat?.033*Math.sin(2*time):slope,bank:this.roll,color:boat?white:0xe7a23a,brake:i.brake||i.f<0,distance:this.distance,steering:this.steering*Math.atan(.98/(2+this.velocity*this.velocity*.026))}
-      if(!boat&&!glide)this.obstacle=body({x,y,z,k:12,a:yaw-PI/2,v:this.velocity})
+      if(!glide)this.vehicle={k:boat?7:12,x,y:y+(boat?.029*Math.cos(time*2):.032),z,a:yaw-PI/2,pitch:boat?.033*Math.sin(2*time):slope,bank:this.roll,color:boat?white:0xe7a23a,brake:i.brake||i.f<0||!boat&&this.autoBrake,distance:this.distance,steering:this.steering*Math.atan(.98/(2+this.velocity*this.velocity*.026))}
+      if(!boat&&!glide)this.obstacle=body({x,y,z,k:12,a:yaw-PI/2,v:this.velocity,intent:i.brake?0:Math.sign(i.f)})
       if(camMode===1){
         shift=boat?1.37:1.251
         h=boat?1.91:1.63
