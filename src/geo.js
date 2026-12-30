@@ -1,3 +1,4 @@
+import {schoolFront,nevskyTile} from './nevsky-plan.js'
 import {crest,tailwater} from './pools.js'
 import {assignProfile,gradeControls,heightAlong,chainage} from './grades.js'
 import {bank,deckY,riverDeck,station} from './kommunalny.js'
@@ -61,6 +62,7 @@ export function cell(u,v){
   for(const b of c.b) {
     if(links.has(b[0]))b[1]=15
     if(b[0]===769554511){b[2]=1;b[3]=36;b[4]=1}
+    if(b[0]===144385848){b[1]=12;b[3]=177;b[7]='Аэрокосмический факультет ПНИПУ'}
     if(b[0]===148441148)b[3]=151
     if(b[0]===26381592){b[2]=5;b[3]=243}
     if(b[0]===89808490){b[1]=12;b[3]=210}
@@ -90,6 +92,7 @@ export function cell(u,v){
       w[1]=10.25;w[2]=25
     }
   }
+  if(nevskyTile(c))schoolFront(c)
   if(u===-24&&v===-12)c.w.push(...irbitFences)
   for(const [strip,yak,p] of medians[k]||[])c.w.push([17,.7,0,0,p,-1,strip,yak])
   for(const n of c.n){n[1]*=.1;n[2]*=.1}

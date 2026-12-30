@@ -500,3 +500,37 @@ import {walkBlocked} from '../src/contact'
   }
   console.log('Two shopping entrances, both ramp profiles and '+park.length+' parking positions passed')
 }
+
+import {basin,squarePoint,facultyDoor} from '../src/nevsky-plan'
+import {faculty,waterline} from '../src/nevsky'
+import {Catalogue} from '../src/search'
+import {buildingData} from '../src/buildings'
+{
+  const catalog=new Catalogue(city)
+  for(const q of ['Тетерев','Фонтан Тетерев','сквер имени Александра Невского','Ласьвинская 18','Аэрокосмический факультет ПНИПУ']){
+    const p=catalog.search(q,...basin)[0]
+    assert.ok(p?.pose&&Math.hypot(p.x-basin[0],p.z-basin[1])<99,'Unexpected search result for '+q)
+  }
+  const c=cell(-33,-1),idx=new StreetIndex(nearby(...basin,525)),b=c.b.find(b=>b[0]===144385848)
+  const model=new MeshBuilder(),[x,z,a]=facultyDoor
+  assert.equal(b[1],12)
+  const f=model.frame(x,buildingData(b).base,z,a)
+  faculty(model,b,buildingData(b),0)
+  town(c,model,idx.tiles,0,idx)
+  const {v,i}=model.data()
+  assert.ok(v.every(Number.isFinite)&&i.every(n=>n<v.length/10))
+  assert.ok(v.some((u,k)=>k%10===9&&u%256===78))
+  for(let j=0;j<72;j++){
+    const [u,w]=squarePoint(6.65*Math.cos(j*.08727),6.65*Math.sin(j*.08727))
+    assert.ok(waterline()>ground(u,w)&&walkBlocked(idx,u,w,ground(u,w)))
+  }
+  let prev=0
+  for(let j=0;j<=336;j++){
+    const [u,,w]=f.point(0,0,67.7-j*.2),y=idx.surface(u,w)
+    assert.ok(!walkBlocked(idx,u,w,y),'Walk to the faculty blocked at '+[u,w])
+    if(j)assert.ok(Math.abs(y-prev)<.2)
+    prev=y
+  }
+  assert.ok(Math.abs(f.y+.284-prev)<.001)
+  console.log('Checked square and faculty searches, fountain rim and 337 samples to the front door')
+}

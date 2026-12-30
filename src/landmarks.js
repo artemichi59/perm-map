@@ -541,12 +541,14 @@ import {civic} from './civic'
 import {zakama} from './zakama'
 import {fillingStations} from './fuel'
 import {stationBuilding} from './forecourts'
+import {faculty} from './nevsky'
 import {bravo} from './bravo'
 import {powerhouse} from './dam'
 import {mosqueBuildings} from './mosque'
 import {kuryaBuildings} from './kurya'
 const models={
   46888220:powerhouse,
+  144385848:faculty,
   ...bravo,...mosqueBuildings,...kuryaBuildings,
   ...civic,...commerce,...irbitBuildings,...zakama,
   45897459:mitrofan,

@@ -50,6 +50,8 @@ export const squares=[
   [2455,-2149,-.47,4,16,25,16],[2718,-2309,-.48,-2,65,40,15]
 ]
 import {estatePaths,estate,localEstate} from './zakam-plan'
+import {nevskyTile,teterevPool} from './nevsky-plan'
+import {squarePaint,waterline} from './nevsky'
 import {shoppingCourt} from './bravo'
 import {bayPaint} from './parking'
 function pavements(ctx,occ,x,z){
@@ -155,7 +157,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   }
   for(const s of c.s)if(s[0]===1||s[0]===13){
     const [kind,y,p,holes]=s
-    const cy=kind===13?((x,z)=>ground(x,z)+.18):y===-300?((x,z)=>ground(x,z)+.3):y/10
+    const cy=kind===13?(teterevPool(p)?waterline():((x,z)=>ground(x,z)+.18)):y===-300?((x,z)=>ground(x,z)+.3):y/10
     water.polygon(p,holes,cy,0xffffff,kind===13?1:spillway&&y===0?2:0)
   }
   if(!size)return null
@@ -252,6 +254,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   if(level<2)lanePaint(m,c,byType,local,index)
   shoppingCourt(ctx,occ,x,z,level)
   if(streets)surfaces(ctx,occ,x,z,streets,level)
+  if(nevskyTile(c))squarePaint(ctx,occ,level)
   forecourtPaint(ctx,occ,x,z,streets)
   // A compact occlusion layer supplies contact shadows even beyond the directional maps.
   ctx.globalCompositeOperation='destination-out'

@@ -345,7 +345,7 @@ vec2 fieldUV(){return (pos.xz-vec2(-28672.,-23040.))/vec2(57344.,41984.);}
 `
 export const depth=head+`
 void main(){
-  if(kind==50)discard;
+  if(kind==50||kind==78)discard;
   if(kind>=32 && kind<42&&leaf().a<.44)discard;
   frag=vec4(1.);
 }
@@ -424,6 +424,15 @@ void main(){
       spec=.38;
     }
     ao=.74+.26*smoothstep(.0,1.6,tc.y);
+  }else if(kind==78){
+    // The beak and radial nozzles are drained in winter. Shift highlights
+    // along ascending and descending water independently.
+    if(snow>.5)discard;
+    float phase=pos.y*(seed<1.5?1.:-1.)*11.-clock*36.+6.*tc.x;
+    float bubbles=sin(phase)+.57*sin(phase*2.35+3.*tc.x);
+    if(bubbles<-.47&&d<63.)discard;
+    base*=.83+.24*bubbles;
+    emit=base*(.24+.51*lampTime+.18*bubbles);spec=.51;
   }else if(kind==75){
     // World-sized sleeper pattern. The two rails and the contact wire
     // remain geometry, even at grazing angles.
@@ -629,6 +638,11 @@ void main(){
   if(asphalt>.1&&stone>.06){
     float pale=smoothstep(.18,.325,weights.g)*smoothstep(.585,.826,weights.r);
     c=mix(c,vec3(.535,.515,.493)*mix(1.,asphaltTex,.53),pale);
+  }
+  // Blue channel reserved on the two rubber courts in the Nevsky square.
+  if(p.x< -16698.&&p.x> -16841.&&p.y< -70.&&p.y> -184.&&map.b>.75&&map.g<.14){
+    vec3 mat=mix(vec3(.83,.55,.239),vec3(.63,.28,.185),smoothstep(.26,.52,map.r));
+    c=mix(c,mix(mat,vec3(.235,.242,.252),smoothstep(.59,.91,map.r))*(.8+.2*asphaltTex),smoothstep(.75,.96,map.b));
   }
   float wear=clamp(.97+(asphaltTex-1.)*.68+(macro-.5)*.33,.38,1.);
   c=mix(c,vec3(.886,.87,.831)*mix(1.,asphaltTex,.29),line*wear);

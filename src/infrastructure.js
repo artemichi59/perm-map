@@ -221,7 +221,7 @@ export function infrastructure(c,g,level,index) {
     }
     if(k===7||k===8)track(g,w,level,index)
     if(k===9||k===10||k===11){
-      if(civicArea(...center(p)))continue
+      if(w.faculty||civicArea(...center(p)))continue
       const school=k===9&&clubFence(p)
       if(level===1&&k!==10)continue
       const r=rand(hash(p[0],p[1]))

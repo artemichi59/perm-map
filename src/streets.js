@@ -1,3 +1,5 @@
+import {nevskyTile,basin} from './nevsky-plan'
+import {nevskySquare} from './nevsky'
 import {shoppingLots} from './bravo'
 import {parking} from './parking'
 import {lasva} from './boulevard'
@@ -158,9 +160,12 @@ export function town(c,g,local,level,index){
     pools.push([x,z,r,t])
     if(h)spots.push([x,ground(x,z)+h,z,t])
   }
+  const square=nevskyTile(c)
+  if(square)nevskySquare(c,g,level,glow,bench,bin,play,active,flowers)
   for(const [k,h,p,holes] of c.s){
     if(![2,4,5,8,13].includes(k)||civicArea(...center(p)))continue
     const {x,z,a,w,d}=orient(p)
+    if(square&&(k===13||k===4||k===5)&&Math.hypot(x-basin[0],z-basin[1])<47)continue
     if(!inArea(p,holes,x,z)&&k!==2)continue
     const r=rand(hash(x,z))
     const t=g.frame(x,ground(x,z),z,a)
@@ -269,7 +274,7 @@ export function town(c,g,local,level,index){
   }
   // Fill missing asphalt drives to apartment entrances when the nearest service road is clear.
   for(const b of c.b){
-    if(stationBuilding(b[0])||[93418036,93417884,93418032,93418034].includes(b[0]))continue
+    if(stationBuilding(b[0])||[144385848,93418036,93417884,93418032,93418034].includes(b[0]))continue
     const t=buildingData(b)
     if(![2,3,4,6,7,9,12,14].includes(t.k)||t.w<15)continue
     const {x,z,a,w,d,id}=t

@@ -61,11 +61,12 @@ export class BodyGrid{
     return this.near(o.x,o.z,o.half+o.radius+this.maxRadius+pad+2,b=>b!==skip&&touches(o,b,pad))
   }
 }
+import {squareObstacle} from './nevsky-plan'
 import {entryBlocked} from './bravo-plan'
 import {clubGate} from './zakam-plan'
 export function wallAt(idx,x,z,r){
   if(clubGate(x,z,r))return false
-  return pierBlocked(x,z,r)||riverPier(x,z,r)||idx.at(x,z,r+.37,'walls',s=>{
+  return squareObstacle(x,z,r)||pierBlocked(x,z,r)||riverPier(x,z,r)||idx.at(x,z,r+.37,'walls',s=>{
     const gap=s.w[0]===17?.39:s.w[0]===9?.067:.155
     return foot(x,z,s.x,s.z,s.X,s.Z)[2]<r+gap
   })

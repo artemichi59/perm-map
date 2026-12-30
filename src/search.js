@@ -40,13 +40,17 @@ export class Catalogue {
       const spatial=key+':'+Math.round(x/175)+':'+Math.round(z/175)
       if(named.has(spatial))continue
       const p=prepare(row(title,x,z,type===9?'street':'other',{type,id:'o'+this.others.length,ref:id}))
+      if(id===144385850){p.aliases='Фонтан Тетерев';p.pose=[-16785,-112,4.5,.81,-.077];prepare(p)}
+      if(id===-4218981)p.pose=[-16793,-99,54,.736,-.85]
+      if(title==='Аэрокосмический факультет ПНИПУ'){p.aliases='АКФ ПНИПУ Ласьвинская 18';p.pose=[-16760,-150,11,.793,-.07];prepare(p)}
       named.add(spatial)
       this.lookup.set(p.id,p)
       this.others.push(p)
       if(type===9)this.roads.set(key,p)
       if(id)this.features.set(id,p)
     }
-    for(const [street,number,x,z,id] of city.a){
+    const addresses=city.a.concat([['Ласьвинская улица','18',-16717,-192,144385848]])
+    for(const [street,number,x,z,id] of addresses){
       const a=normal(street)
       let entry=this.addresses.get(a)
       if(!entry){
@@ -54,6 +58,7 @@ export class Catalogue {
         this.addresses.set(a,entry)
       }
       const p=row(street+', '+number,x,z,'address',{street,number,ref:id,id:'b'+id,numberKey:foldNum(number)})
+      if(id===144385848)p.pose=[-16760,-150,11,.793,-.07]
       const view=spot(siteByOSM[id])
       if(view&&Math.hypot(view.x-x,view.z-z)<97)p.pose=view.pose
       entry.rows.push(p);this.lookup.set(p.id,p)
