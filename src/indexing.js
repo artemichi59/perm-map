@@ -1,3 +1,4 @@
+import {stadiumStep} from './stadium-plan'
 import {facultySteps} from './nevsky-plan'
 import {nearEntry,entryFloor} from './bravo-plan'
 import {openCanopy,stationsAt} from './forecourts'
@@ -116,6 +117,7 @@ export class StreetIndex{
       if(alt>y&&(ref===null||alt<ref+1.65||alt<y+.98))y=alt
     })
     if(walk&&x> -16731&&x< -16711&&z> -196&&z< -175)return facultySteps(x,z,y,ground(-16718.6,-190.05))
+    if(walk&&x> -16589&&x< -16565&&z>151&&z<173)return stadiumStep(x,z,y)
     if(walk&&nearEntry(x,z))return entryFloor(x,z,y)
     return walk?Math.max(plazaGround(x,z,y),passage(x,z,ref)??y):y
   }

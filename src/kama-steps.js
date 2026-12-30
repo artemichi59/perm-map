@@ -1,4 +1,5 @@
-// A common survey frame for the Palace of Culture, the terrace and the
+import {memorialObstacle,memorialBase,memorialPad,monumentStair,memorialRuns,stoneY,tread} from './memorial-plan.js'
+// A common local frame for the Palace of Culture, the terrace and the
 // memorial. Positive v goes down to the water. Dimensions in metres.
 export const embankment=[-16352,299,-.735]
 const C=Math.cos(embankment[2]),S=Math.sin(embankment[2])
@@ -45,7 +46,8 @@ export function bankGrade(x,z,y){
     const w=ramp((u+174)/15)*ramp((-108-u)/16)*ramp((v+115)/18)*ramp((-36-v)/24)
     y+=(12.99-y)*w
   }
-  if(v< -46)return y
+  const memorial=v>=-65&&v<=8&&u> -173&&u< -110
+  if(v< -46)return memorial?memorialBase(u,v,y,ramp):y
   const e=ramp((u+229)/32)*ramp((120-u)/24)
   if(a<=70&&v>=-13&&v<=8)return low
   if(v>8){
@@ -59,13 +61,15 @@ export function bankGrade(x,z,y){
   if(a>70){
     const shore=ramp((v+13)/21)
     const level=y+(high-y)*side*inland
-    return level+(low-level)*shore*e
+    const h=level+(low-level)*shore*e
+    return memorial?memorialBase(u,v,h,ramp):h
   }
   return y+(high-y)*inland
 }
 export function riverFloor(x,z,y){
   if(!nearBank(x,z))return y
   const [u,v]=bankUV(x,z),a=Math.abs(u)
+  if(memorialPad(u,v))return stepHeight(v+9.62,stoneY,memorialRuns,tread)
   if(a<=70&&v>=-13&&v<=8){
     if(a>=65&&v<3)return stepHeight(v+13,high,ends)
     if(v>=3)return a>=25?stepHeight(70-a,landing,returns):low
@@ -88,6 +92,7 @@ export function riverFloor(x,z,y){
 export function riverWall(x,z,r){
   if(!nearBank(x,z))return false
   const [u,v]=bankUV(x,z),a=Math.abs(u)
+  if(memorialObstacle(u,v,r))return true
   if(Math.abs(v-15.71)<r+.073&&u>=-102-r&&u<=98+r)return !slips.some(k=>Math.abs(k-u)<2.15-r)
   if(a>70.45+r||v>8.49+r||v< -13.33-r)return false
   if(Math.abs(a-70)<r+.235&&v>=-13-r&&v<=8+r)return true
@@ -102,6 +107,7 @@ export function bankTerrain(x,z,y){
   const [u,v]=bankUV(x,z),a=Math.abs(u)
   // Keep coarse ground triangles under the landing slabs, with a narrow
   // overlap behind the retaining walls.
+  if(Math.abs(u-monumentStair)<3.22&&v>=-10.14&&v<6.51)return Math.max(low-.36,y-1.05)
   if(a<=71&&v>=-12.96&&v<=7.87)return low-.19
   if(u>=-104&&u<=100&&v>7.86&&v<34)return Math.min(low-.193,y-.226,low-.21-.52*Math.max(0,v-15.86))
   if(v>14&&v<32&&slips.some(k=>Math.abs(k-u)<2.43))return y-.53

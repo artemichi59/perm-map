@@ -621,3 +621,54 @@ import {embankmentModel} from '../src/kirov-bank'
   }
   console.log(count+' steps along the four upper stair routes, two turns and four slipways')
 }
+
+import {monumentStair,stoneY} from '../src/memorial-plan'
+import {memorialGeometry} from '../src/memorial'
+import {entryPoint,gates,landingY,pitches} from '../src/stadium-plan'
+import {stadium,sportsCentre,stadiumWall} from '../src/stadium'
+{
+  const idx=new StreetIndex(nearby(...bankPoint(-150,-97),471)),c=cell(-33,0)
+  const catalog=new Catalogue(city)
+  for(const q of ['Прикамье стадион','Вечный огонь','Катюша']){
+    const match=catalog.search(q,...bankPoint(-150,-71)).find(row=>row.pose&&row.x< -16000)
+    assert.ok(match,q+' must open at the memorial or stadium')
+  }
+  const walls=c.w.filter(w=>w.stadium)
+  assert.equal(walls.length,4)
+  for(const w of walls)for(let i=2;i<w[4].length;i+=2){
+    const [x,z,X,Z]=w[4].slice(i-2,i+2)
+    assert.ok(wallAt(idx,(x+X)/2,(z+Z)/2,.26))
+  }
+  for(const [u,v,a] of gates){
+    const g=d=>bankPoint(u-Math.sin(a)*d,v+Math.cos(a)*d)
+    const p=explorer([...g(-4),2,0,0],'walk')
+    travel(p,...g(4));travel(p,...g(-4))
+  }
+  for(const [x,z,a,y,len,width] of pitches)for(const s of [-1,1])for(const t of [-1,1]){
+    const ang=a-.735,U=width/2*s,V=len/2*t
+    assert.ok(Math.abs(ground(x+Math.cos(ang)*U-Math.sin(ang)*V,z+Math.sin(ang)*U+Math.cos(ang)*V)-y)<.005)
+  }
+  assert.ok(wallAt(idx,...bankPoint(-171,-239),.26))
+  for(const [point,top,bottom,h,H] of [
+    [v=>bankPoint(monumentStair,v),-13,8,stoneY,low],
+    [v=>entryPoint(0,v),1.43,8,landingY,14.4]
+  ]){
+    let previous=h
+    for(let i=0;i<=511;i++){
+      const [x,z]=point(top+(bottom-top)*i/511),y=idx.surface(x,z,previous)
+      assert.ok(Math.abs(y-previous)<.191&&!walkBlocked(idx,x,z,y),'Blocked or steep step '+[i,x,z,y,previous])
+      previous=y
+    }
+    assert.ok(Math.abs(previous-H)<.01)
+    const p=explorer([...point(top),2,0,0],'walk')
+    travel(p,...point(bottom));travel(p,...point(top))
+  }
+  for(const level of [0,1,2]){
+    const g=new MeshBuilder()
+    memorialGeometry(g,level);stadium(g,level);sportsCentre(g,null,null,level)
+    for(const w of walls)stadiumWall(g,w,level)
+    const {v,i}=g.data()
+    assert.ok(v.every(Number.isFinite)&&i.every(j=>j<v.length/10))
+  }
+  console.log('Checked memorial search, 1024 stair samples, both stadium gates, walls, pitches and hall')
+}

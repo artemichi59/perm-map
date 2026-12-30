@@ -138,6 +138,12 @@ void main(){
 #endif
   pos=(modelMatrix*vec4(p,1.)).xyz;
   nor=mat3(modelMatrix)*n;
+  if(kind==79){
+    float lift=max(0.,pos.y-13.378);
+    pos.x+=.13*lift*sin(11.*clock+seed);
+    pos.z+=.088*lift*sin(7.*clock+seed*.32);
+    pos.y+=lift*(.27*sin(15.*clock+seed*4.)+.12*sin(20.*clock));
+  }
   if(kind==77){
     vec2 uv=pos.xz-vec2(5641.4,-12711.7);
     float v=dot(uv,vec2(.083773,.996485));
@@ -343,7 +349,7 @@ vec2 fieldUV(){return (pos.xz-vec2(-28672.,-23040.))/vec2(57344.,41984.);}
 `
 export const depth=head+`
 void main(){
-  if(kind==50||kind==78)discard;
+  if(kind==50||kind==78||kind==79)discard;
   if(kind>=32 && kind<42&&leaf().a<.44)discard;
   frag=vec4(1.);
 }
@@ -426,6 +432,8 @@ void main(){
       spec=.38;
     }
     ao=.74+.26*smoothstep(.0,1.6,tc.y);
+  }else if(kind==79){
+    emit=base*(1.52+.37*sin(17.*clock+seed));
   }else if(kind==78){
     // The beak and radial nozzles are drained in winter. Shift highlights
     // along ascending and descending water independently.
@@ -561,7 +569,7 @@ void main(){
     float mask=texture(signMap,tc).a;if(mask<.32)discard;
     emit=base*(kind==53?.28+1.15*lampTime:.19*lampTime);
   }
-  if(kind!=8&&kind!=3)base=mix(base,vec3(.89,.9,.95),snow*smoothstep(.48,.91,N.y));
+  if(kind!=8&&kind!=3&&kind!=79)base=mix(base,vec3(.89,.9,.95),snow*smoothstep(.48,.91,N.y));
   vec3 c=light(base,N,v,ao);
   if(metal+spec+coating>.001){
     vec3 R=reflect(V,N);
@@ -653,6 +661,13 @@ void main(){
   if(asphalt>.1&&stone>.06){
     float pale=smoothstep(.18,.325,weights.g)*smoothstep(.585,.826,weights.r);
     c=mix(c,vec3(.535,.515,.493)*mix(1.,asphaltTex,.53),pale);
+  }
+  // Authored athletics surfaces share one control texture with their markings.
+  if(p.x< -16464.&&p.x> -16745.&&p.y>70.&&p.y<354.&&map.b>.8&&map.g<.65){
+    vec3 turf=mix(vec3(.167,.402,.188),vec3(.214,.458,.216),smoothstep(.04,.21,weights.r));
+    vec3 mat=mix(turf,vec3(.674,.292,.204),smoothstep(.28,.54,weights.r));
+    mat=mix(mat,vec3(.152,.398,.495),smoothstep(.72,.89,weights.r));
+    c=mix(c,mat*mix(1.,grassTex,.66)*(.904+.185*macro),smoothstep(.80,.968,map.b));
   }
   // Blue channel reserved on the two rubber courts in the Nevsky square.
   if(p.x< -16698.&&p.x> -16841.&&p.y< -70.&&p.y> -184.&&map.b>.75&&map.g<.14){

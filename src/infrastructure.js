@@ -159,6 +159,7 @@ function track(g,w,level,index){
     }
   }
 }
+import {stadiumWall} from './stadium'
 import {lasva,promenade} from './boulevard'
 import {clubFence} from './zakam-plan'
 export function infrastructure(c,g,level,index) {
@@ -166,6 +167,7 @@ export function infrastructure(c,g,level,index) {
   for(const w of c.w){
     const [k,width,flags,name,p,bi]=w
     if(flags&4)continue
+    if(w.stadium){if(level<3)stadiumWall(g,w,level);continue}
     if(bi>=0){
       const id=bridges[bi][5]
       if(crest(id)){

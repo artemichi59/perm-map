@@ -1,3 +1,4 @@
+import {stadiumProfile,stadiumTile,stadiumGrade} from './stadium-plan.js'
 import {nearBank,bankGrade,bankTile,riverFloor} from './kama-steps.js'
 import {schoolFront,nevskyTile} from './nevsky-plan.js'
 import {crest,tailwater} from './pools.js'
@@ -63,6 +64,7 @@ export function cell(u,v){
   for(const b of c.b) {
     if(links.has(b[0]))b[1]=15
     if(b[0]===769554511){b[2]=1;b[3]=36;b[4]=1}
+    if(b[0]===1315057121||b[0]===1315057122){b[1]=8;b[4]=0}
     if(b[0]===144385848){b[1]=12;b[3]=177;b[7]='Аэрокосмический факультет ПНИПУ'}
     if(b[0]===148441148)b[3]=151
     if(b[0]===26381592){b[2]=5;b[3]=243}
@@ -95,6 +97,7 @@ export function cell(u,v){
   }
   if(bankTile(c))c.w=c.w.filter(w=>w[0]!==10||Math.hypot(w[4][0]+16352,w[4][1]-299)>73)
   if(nevskyTile(c))schoolFront(c)
+  if(stadiumTile(c))stadiumProfile(c)
   if(u===-24&&v===-12)c.w.push(...irbitFences)
   for(const [strip,yak,p] of medians[k]||[])c.w.push([17,.7,0,0,p,-1,strip,yak])
   for(const n of c.n){n[1]*=.1;n[2]*=.1}
@@ -115,7 +118,8 @@ export function nearby(x,z,r=512){
 export function ground(x,z){
   const u=clamp((x-X0)/16,0,3583.99999),v=clamp((z-Z0)/16,0,2623.99999)
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
-  const y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  let y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  if(x> -16781&&x< -16454&&z>47&&z<386)y=stadiumGrade(x,z,y)
   if(nearBank(x,z))return riverFloor(x,z,bankGrade(x,z,y))
   if(x>5450&&x<6530&&z> -12858&&z< -12422)return tailwater(x,z,y)
   return x> -638&&x< -174&&z< -1657&&z> -1835?bank(x,z,y):y

@@ -13,7 +13,7 @@ function parapet(f,x,z,w,d,h,base){
 }
 // Landing lengths are independent of the number of risers. The collision
 // profile is evaluated from the same list, including both 90° turns.
-function stair(f,len,start,flights,w,level,rails,depth=pitch){
+export function stair(f,len,start,flights,w,level,rails,depth=pitch){
   let cursor=0,h=start
   const slabTo=(end,color)=>{
     if(end-cursor<.001)return

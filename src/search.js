@@ -40,6 +40,8 @@ export class Catalogue {
       const spatial=key+':'+Math.round(x/175)+':'+Math.round(z/175)
       if(named.has(spatial))continue
       const p=prepare(row(title,x,z,type===9?'street':'other',{type,id:'o'+this.others.length,ref:id}))
+      if(title==='Катюша'&&x===-16514){p.aliases='Тыл фронту мемориал Вечный огонь обелиск';p.pose=[-16518.01,319.65,4.95,2.5718,-.097];prepare(p)}
+      if(id===-19483111){p.aliases='Прикамье стадион Закамск спортивный комплекс';p.pose=[-16584.26,341.8,58,-.0745,-.396];prepare(p)}
       if(id===144385850){p.aliases='Фонтан Тетерев';p.pose=[-16785,-112,4.5,.81,-.077];prepare(p)}
       if(id===-4218981)p.pose=[-16793,-99,54,.736,-.85]
       if(title==='Аэрокосмический факультет ПНИПУ'){p.aliases='АКФ ПНИПУ Ласьвинская 18';p.pose=[-16760,-150,11,.793,-.07];prepare(p)}

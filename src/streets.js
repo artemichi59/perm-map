@@ -152,6 +152,7 @@ function orient(p){
   const w=q-n,d=b-o
   return {x,z,a:d>w?a+PI/2:a,w:Math.max(w,d),d:Math.min(w,d)}
 }
+import {stadiumSport,stadiumTile} from './stadium-plan'
 export function town(c,g,local,level,index){
   const plans=[],spots=[],pools=[],flowers=[],active=[]
   const full=level===0
@@ -181,6 +182,9 @@ export function town(c,g,local,level,index){
     }else if(k===4||k===5){
       if(w<5||d<4||w>156||d>118)continue
       const pitch=k===4&&w>13&&d>6.5
+      if(pitch&&stadiumTile(c)&&stadiumSport(x,z)){
+        active.push([1,x,z,a,w,d]);continue
+      }
       if(pitch)sports(t,w,d,level)
       else play(t,w,d,level)
       plans.push([pitch?1:2,x,z,a,w,d])
@@ -234,7 +238,7 @@ export function town(c,g,local,level,index){
     }else if(k===11&&full)g.cylinder(x,y-.17,z,.078,.886,0x374349,METAL,7)
     else if(k===14){active.push([3,x,z,0,5,5]);glow(x,z,9,0,2)}
     else if(k===15)g.cylinder(x,y-.13,z,.047,6.78,silver,METAL,6)
-    else if(k===9&&![Math.hypot(x-575,z+1085),Math.hypot(x-435,z+1160),Math.hypot(x-1221,z+2354)].some(d=>d<5)){
+    else if(k===9&&![Math.hypot(x-575,z+1085),Math.hypot(x-435,z+1160),Math.hypot(x-1221,z+2354),Math.hypot(x+16514,z-345),Math.hypot(x+16536.9,z-331.7)].some(d=>d<5)){
       const t=g.frame(x,y,z,nearbyYaw(index,x,z))
       if(name&&/войн|павш|погиб|слав|памят/i.test(name)){
         t.box(0,.256,0,3.5,.76,2.6,0x8d8177,STONE)

@@ -547,7 +547,9 @@ import {bravo} from './bravo'
 import {powerhouse} from './dam'
 import {mosqueBuildings} from './mosque'
 import {kuryaBuildings} from './kurya'
+import {sportsCentre,stadium} from './stadium'
 const models={
+  [-19483112]:sportsCentre,
   46888220:powerhouse,
   144385848:faculty,
   ...bravo,...mosqueBuildings,...kuryaBuildings,
@@ -636,12 +638,14 @@ function bear(g,x,y,z){
   f.sphere(1.323,1.209,0,.065,.071,.099,0xd8a35d,GOLD)
   f.sphere(-.88,1.16,0,.163,.1,.116,c,METAL)
 }
+import {memorialGeometry} from './memorial'
 import {parkSites} from './park'
 const monuments=[...parkSites,
   [1221,-2354,shoreLetters,2],[575,-1085,saltEars,1],[435,-1160,bear,1]
 ]
 export function specialSites(c,g,level){
   if(c.x===-16384&&c.z===0&&level<3)embankmentModel(g,level)
+  if(c.x===-16896&&c.z===0&&level<3){memorialGeometry(g,level);stadium(g,level)}
   fillingStations(c,g,level)
   for(const [x,z,make,lod] of monuments)if(level<=lod&&x>=c.x&&x<c.x+512&&z>=c.z&&z<c.z+512)make(g,x,ground(x,z),z,level)
 }

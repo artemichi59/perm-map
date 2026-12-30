@@ -1,4 +1,6 @@
 import {bankTile,bankTerrain,nearBank} from './kama-steps'
+import {stadiumPaint} from './stadium'
+import {memorialPaint,memorialGarden} from './memorial'
 import {bankPaint} from './kirov-bank'
 import {forecourtPaint} from './forecourts'
 import {plantGeometry} from './forest'
@@ -259,7 +261,8 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   shoppingCourt(ctx,occ,x,z,level)
   if(streets)surfaces(ctx,occ,x,z,streets,level)
   if(nevskyTile(c))squarePaint(ctx,occ,level)
-  if(coast)bankPaint(ctx,occ)
+  if(coast){bankPaint(ctx,occ);memorialPaint(ctx,occ)}
+  if(x===-16896&&z===0)stadiumPaint(ctx,occ)
   forecourtPaint(ctx,occ,x,z,streets)
   // A compact occlusion layer supplies contact shadows even beyond the directional maps.
   ctx.globalCompositeOperation='destination-out'
@@ -315,6 +318,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
     }
   }
   const palette=[0x99a953,0x9da45a,0x8c9954,0x739049,0x809554,0x77934b,0x859447,0x819a65,0x939f5d]
+  if(x===-16896&&z===0)memorialGarden(tree,level)
   const pinePal=[0x53805e,0x598064,0x638762,0x688663]
   // Mature lindens frame the three entrances. Keep sightlines along all
   // three paths, with smaller shrubs against the recessed wings.
