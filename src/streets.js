@@ -154,6 +154,7 @@ function orient(p){
   const w=q-n,d=b-o
   return {x,z,a:d>w?a+PI/2:a,w:Math.max(w,d),d:Math.min(w,d)}
 }
+import {quayPoint,quayTile,artTile} from './river-port-plan'
 import {stadiumSport,stadiumTile} from './stadium-plan'
 export function town(c,g,local,level,index){
   const plans=[],spots=[],pools=[],flowers=[],active=[]
@@ -165,6 +166,10 @@ export function town(c,g,local,level,index){
     if(h)spots.push([x,ground(x,z)+h,z,t])
   }
   if(c.x===-16384&&c.z===0)for(const s of [-1,1])for(const i of [20.38,55.67])glow(...bankPoint(s*i,-.237),15,7.45,1)
+  if(quayTile(c))for(let i=-2;i<=2;i++)glow(...quayPoint(5*i,1.8),6.7,0,1)
+  if(artTile(c)){
+    glow(225.6,-1944,8,0,1);glow(227,-1925,9.3,3.62)
+  }
   if(northTile(c))northWalk(c,g,level,bench,glow)
   const square=nevskyTile(c)
   if(square)nevskySquare(c,g,level,glow,bench,bin,play,active,flowers)
@@ -241,7 +246,7 @@ export function town(c,g,local,level,index){
     }else if(k===11&&full)g.cylinder(x,y-.17,z,.078,.886,0x374349,METAL,7)
     else if(k===14){active.push([3,x,z,0,5,5]);glow(x,z,9,0,2)}
     else if(k===15)g.cylinder(x,y-.13,z,.047,6.78,silver,METAL,6)
-    else if(k===9&&![Math.hypot(x-575,z+1085),Math.hypot(x-435,z+1160),Math.hypot(x-1221,z+2354),Math.hypot(x+16514,z-345),Math.hypot(x+16536.9,z-331.7)].some(d=>d<5)){
+    else if(k===9&&![Math.hypot(x-575,z+1085),Math.hypot(x-435,z+1160),Math.hypot(x-1221,z+2354),Math.hypot(x-225.6,z+1943),Math.hypot(x+16514,z-345),Math.hypot(x+16536.9,z-331.7)].some(d=>d<5)){
       const t=g.frame(x,y,z,nearbyYaw(index,x,z))
       if(name&&/войн|павш|погиб|слав|памят/i.test(name)){
         t.box(0,.256,0,3.5,.76,2.6,0x8d8177,STONE)

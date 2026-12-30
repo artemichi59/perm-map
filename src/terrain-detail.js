@@ -1,8 +1,8 @@
-// Refine only the handful of ground triangles abutting stairs. On an
+// Refine small patches at abrupt changes in slope. On an
 // unrefined neighbour, interpolate the outer edge of the parent triangle
 // so that the extra vertices can't open a slit in the terrain.
-export function patchGrid(m,vertex,cells,grid,points,detail){
-  const n=6,L=n+1
+export function patchGrid(m,vertex,cells,grid,points,detail,n=6){
+  const L=n+1
   m.reserve(cells.length*L*L,cells.length*n*n*6)
   const height=k=>m.a[k*10+1]
   for(const [x,z,k] of cells){

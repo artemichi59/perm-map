@@ -1,3 +1,4 @@
+import {quayGrade,artGrade} from './river-port-plan.js'
 import {riverside,northGrade} from './north-bank-plan.js'
 import {stadiumProfile,stadiumTile,stadiumGrade} from './stadium-plan.js'
 import {nearBank,bankGrade,bankTile,riverFloor} from './kama-steps.js'
@@ -123,6 +124,8 @@ export function ground(x,z){
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   let y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
   if(x> -16781&&x< -16454&&z>47&&z<386)y=stadiumGrade(x,z,y)
+  if(x>1160&&x<1282&&z> -2440&&z< -2306)return quayGrade(x,z,y)
+  if(x>217&&x<237&&z> -1935&&z< -1915)return artGrade(x,z,y)
   if(riverside(x,z))return northGrade(x,z,y)
   if(nearBank(x,z))return riverFloor(x,z,bankGrade(x,z,y))
   if(x>5450&&x<6530&&z> -12858&&z< -12422)return tailwater(x,z,y)

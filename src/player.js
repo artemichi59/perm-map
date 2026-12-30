@@ -113,7 +113,7 @@ export class Explorer{
     if(walk){
       const near=idx.closest(x,z,236,w=>w[0]===5||w[0]===14)||idx.closest(x,z,256)
       let [u,v]=safeGround(idx,near?.x??x,near?.z??z)
-      if(place.pose&&place.pose[2]<6){u=pose[0];v=pose[1]}
+      if(place.pose&&place.pose[2]<6&&!place.walkFromPath){u=pose[0];v=pose[1]}
       const a=lookAt(u,v,x,z)
       this.setPose([u,v,1.692,a,0])
       this.switchTo('walk')

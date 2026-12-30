@@ -61,6 +61,7 @@ export class BodyGrid{
     return this.near(o.x,o.z,o.half+o.radius+this.maxRadius+pad+2,b=>b!==skip&&touches(o,b,pad))
   }
 }
+import {artworkWall} from './river-port-plan'
 import {bankBarrier} from './north-bank-plan'
 import {grandstand} from './stadium-plan'
 import {riverWall} from './kama-steps'
@@ -69,7 +70,7 @@ import {entryBlocked} from './bravo-plan'
 import {clubGate} from './zakam-plan'
 export function wallAt(idx,x,z,r){
   if(clubGate(x,z,r))return false
-  return riverWall(x,z,r)||grandstand(x,z,r)||bankBarrier(x,z,r)||squareObstacle(x,z,r)||pierBlocked(x,z,r)||riverPier(x,z,r)||idx.at(x,z,r+.37,'walls',s=>{
+  return artworkWall(x,z,r)||riverWall(x,z,r)||grandstand(x,z,r)||bankBarrier(x,z,r)||squareObstacle(x,z,r)||pierBlocked(x,z,r)||riverPier(x,z,r)||idx.at(x,z,r+.37,'walls',s=>{
     const gap=s.w[0]===17?.39:s.w[0]===9?.067:.155
     return foot(x,z,s.x,s.z,s.X,s.Z)[2]<r+gap
   })

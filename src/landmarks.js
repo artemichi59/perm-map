@@ -570,26 +570,6 @@ export function customBuilding(g,b,d,level){
   build(g,b,d,level)
   return true
 }
-function shoreLetters(g,x,y,z,level){
-  const f=g.frame(x,1.94,z,-.477)
-  f.box(0,-1.57,-.53,31,3.35,3.52,0x89847e,STONE)
-  f.box(0,.023,0,30,.39,2.07,0xc4beb0,STONE)
-  f.box(0,.268,0,23.76,.14,.53,0x5e5551,METAL)
-  letters(f,0,.37,.17,'СЧАСТЬЕ НЕ ЗА ГОРАМИ',1.55,22.82,0xf32714,.24,METAL,.026)
-  each(16,22.14,x=>{
-    f.box(x,-.04,-.16,.128,1.18,.217,0x943729,METAL)
-    f.beam([x,.61,-.19],[x,.189,-.84],.067,0xa64036,METAL,5)
-  })
-  for(const s of [-1,1]){
-    const w=f.frame(13.19*s,0,-1.1)
-    w.cylinder(0,.04,0,.263,.6,0x393939,METAL)
-    w.cylinder(0,.64,0,.33,.13,0x454343,METAL)
-    const side=f.frame(24.81*s,0,-1.52)
-    for(let j=-9;j<=9;j++)side.cylinder(j,.015,0,.042,1.22,iron,METAL,6)
-    for(let y of [.32,.79,1.19])side.box(0,y,0,18,.077,.067,iron,METAL)
-    side.box(0,-1.88,.11,18.08,4.12,1.13,0xa7a6a1,STONE)
-  }
-}
 function saltEars(g,x,y,z,level){
   const f=g.frame(x,y,z,1.08),c=0x775439,dark=0x43352b
   f.cylinder(0,-.26,0,.74,.37,0x868687,STONE,20)
@@ -642,8 +622,9 @@ function bear(g,x,y,z){
 }
 import {memorialGeometry} from './memorial'
 import {parkSites} from './park'
-const monuments=[...parkSites,
-  [1221,-2354,shoreLetters,2],[575,-1085,saltEars,1],[435,-1160,bear,1]
+import {kamaArt} from './kama-art'
+const monuments=[...parkSites,...kamaArt,
+  [575,-1085,saltEars,1],[435,-1160,bear,1]
 ]
 export function specialSites(c,g,level){
   if(c.x===-16384&&c.z===0&&level<3)embankmentModel(g,level)

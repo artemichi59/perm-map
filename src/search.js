@@ -45,6 +45,8 @@ export class Catalogue {
       if(title==='Катюша'&&x===-16514){p.aliases='Тыл фронту мемориал Вечный огонь обелиск';p.pose=[-16518.01,319.65,4.95,2.5718,-.097];prepare(p)}
       if(id===-19483111){p.aliases='Прикамье стадион Закамск спортивный комплекс';p.pose=[-16584.26,341.8,58,-.0745,-.396];prepare(p)}
       if(id===144385850){p.aliases='Фонтан Тетерев';p.pose=[-16785,-112,4.5,.81,-.077];prepare(p)}
+      if(id===720417705){p.aliases='ротонда на набережной камы';p.pose=[222.5,-1940.5,11,2.86,-.268];prepare(p)}
+      if(title==='Счастье сейчас'){p.pose=[213.51,-1950.637,4.561,2.1342,0];p.walkFromPath=true}
       if(id===-4218981)p.pose=[-16793,-99,54,.736,-.85]
       if(title==='Аэрокосмический факультет ПНИПУ'){p.aliases='АКФ ПНИПУ Ласьвинская 18';p.pose=[-16760,-150,11,.793,-.07];prepare(p)}
       named.add(spatial)
@@ -130,6 +132,8 @@ export class Catalogue {
       if(results.length>limit*10){results.sort((a,b)=>b[1]-a[1]);results.length=limit*3}
     }
     const match=p=>{
+      if(p.id==='letters'&&(q==='счастье'||q==='happiness'))return 786
+      if(q==='сейчас'&&p.group==='other'&&p.title==='Счастье сейчас')return 1010
       if(p.key===q)return 920
       if(p.id==='philharmonic'&&simple==='филармония')return 931
       if(p.group==='spot'&&['мэрия','филармония','луговая','колизей','отель урал','гостиница урал'].includes(simple)&&(' '+p.extra+' ').includes(' '+simple+' '))return 895

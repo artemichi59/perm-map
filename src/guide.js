@@ -98,6 +98,12 @@ export class Guide{
       const quick=['Закамск','Крым','Гайва','Новые Ляды','Мотовилиха','Балатово'].map(neighbourhood)
       html+='<div class="quick">'+quick.filter(Boolean).map(p=>button('go:'+p.id,'',p.title,'chip',p.title)).join('')+'</div>'
       const near=highlights.filter(p=>Math.hypot(p.x-this.player.x,p.z-this.player.z)<1600).sort((a,b)=>Math.hypot(a.x-this.player.x,a.z-this.player.z)-Math.hypot(b.x-this.player.x,b.z-this.player.z)).slice(0,3)
+      // Follow the waterfront between the two artworks. Include the other
+      // viewpoint even where several closer landmarks fill the short list.
+      const dx=this.player.x,dz=this.player.z
+      if(dx> -665&&dx<1430&&Math.abs(dz+1832+dx*.393)<214){
+        for(const id of ['letters','nowart'])if(!near.includes(spot(id)))near.push(spot(id))
+      }
       html+='<h3 class="sub">'+tr('Виды города')+'</h3><div class="gallery">'+highlights.map(p=>'<button class="photo" data-action="go:'+p.id+'" aria-label="'+esc(p.title)+'">'+pic(p.id)+'<strong>'+esc(p.title)+'</strong></button>').join('')+'</div>'
       if(near.length)html='<h3 class="sub">'+tr('Рядом с вами')+'</h3>'+near.map(p=>this.row(p)).join('')+'<h3 class="sub">'+tr('Микрорайоны')+'</h3>'+html
     }else if(this.tab==='districts'){

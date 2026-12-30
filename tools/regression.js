@@ -710,3 +710,28 @@ import {shoreLine,shoreStairs,upper,middle} from '../src/north-bank-plan'
   }
   console.log('Eight riverside buildings, five address views, four complete stair walks and 4258 promenade samples passed')
 }
+
+import {quayHeight,quayPoint} from '../src/river-port-plan'
+import {kamaArt} from '../src/kama-art'
+{
+  const catalog=new Catalogue(city)
+  const [x,z]=[-167.63,-1764.25]
+  for(const q of ['счастье','Счастье не за горами','красные буквы','happiness'])assert.equal(catalog.search(q,x,z)[0].id,'letters')
+  const east=catalog.search('счастье сейчас',x,z)[0],west=catalog.search('сейчас',x,z)[0]
+  assert.equal(east.id,'nowart')
+  assert.ok(east.pose[0]>east.x&&west.pose[0]<west.x)
+  const idx=new StreetIndex(nearby(1221,-2354,84))
+  for(let u=-29;u<=29;u+=.5){
+    for(let v=0;v<11;v+=.5)assert.ok(Math.abs(ground(...quayPoint(u,v))-quayHeight)<.001)
+    assert.ok(ground(...quayPoint(u,-4))<0)
+    assert.ok(wallAt(idx,...quayPoint(u,-1.17),.26))
+    assert.ok(!wallAt(idx,...quayPoint(u,2.1),.26))
+  }
+  for(let level=0;level<3;level++){
+    const g=new MeshBuilder()
+    for(const [x,z,make,lod] of kamaArt)if(level<=lod)make(g,x,ground(x,z),z,level)
+    const {v,i}=g.data()
+    assert.ok(v.every(Number.isFinite)&&i.every(j=>j<v.length/10))
+  }
+  console.log('Checked both readings of the sculpture, quay access, shore elevation and searches from the bridge')
+}

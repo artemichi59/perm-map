@@ -1,5 +1,6 @@
 import {bankTile,bankTerrain,nearBank} from './kama-steps'
 import {patchGrid} from './terrain-detail'
+import {quayTile,quayDetail,artTile,pavilionDetail} from './river-port-plan'
 import {northTile,northTerrain,detailedStair} from './north-bank-plan'
 import {riverGreen,clearQuay} from './north-bank'
 import {stadiumPaint} from './stadium'
@@ -138,11 +139,11 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   const size=[1536,640,192,0][level]
   const shore=z===-2048&&(x===-1024||x===-512)
   const spillway=z===-12800&&x>=5120&&x<=6144
-  const coast=bankTile(c),north=northTile(c)
+  const coast=bankTile(c),north=northTile(c),quay=quayTile(c)
   const grid=(coast||north)&&level<2?4:spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
-  const detail=north&&level<2?detailedStair:null,patches=[]
+  const detail=north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:null,patches=[]
   const vertex=(xx,zz,y=ground(xx,zz),edge=false)=>{
     if(!edge&&north&&level<2)y=northTerrain(xx,zz,y)
     if(coast&&nearBank(xx,zz))y=bankTerrain(xx,zz,y)
@@ -162,7 +163,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
       b[m.count++]=k+1;b[m.count++]=k+points+1;b[m.count++]=k+points+2
     }
   }
-  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail)
+  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail,quay?22:artTile(c)?10:6)
   // Skirts mask transitions between differently tessellated terrain rings.
   for(let j=0;j<4;j++)for(let i=0;i<points;i++){
     const u=x+(j%2?j===1?T:0:i*grid),v=z+(j%2?i*grid:j===2?T:0)
@@ -273,6 +274,10 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   if(coast){bankPaint(ctx,occ);memorialPaint(ctx,occ)}
   if(x===-16896&&z===0)stadiumPaint(ctx,occ)
   if(north)clearQuay(occ)
+  if(artTile(c)){
+    dot(occ,225.6,-1943,6.7,'#fff');dot(occ,227,-1925,5,'#fff')
+    dot(ctx,227,-1925,4.66,'#d3ce65')
+  }
   forecourtPaint(ctx,occ,x,z,streets)
   // A compact occlusion layer supplies contact shadows even beyond the directional maps.
   ctx.globalCompositeOperation='destination-out'

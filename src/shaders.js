@@ -432,6 +432,11 @@ void main(){
       spec=.38;
     }
     ao=.74+.26*smoothstep(.0,1.6,tc.y);
+  }else if(kind==82){
+    emit=base*(.135+.425*lampTime);spec=.116;
+  }else if(kind==81){
+    // Enamel under the quay's lights. Preserve its colour after sunset.
+    emit=base*lampTime*.81;spec=.17;
   }else if(kind==80){
     // The raised promenade sits above the terrain's baked lamp map.
     float l=length(vec2(mod(tc.x+14.,28.)-14.,tc.y));
