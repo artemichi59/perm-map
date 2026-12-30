@@ -1,3 +1,5 @@
+import {bankTile,bankTerrain,nearBank} from './kama-steps'
+import {bankPaint} from './kirov-bank'
 import {forecourtPaint} from './forecourts'
 import {plantGeometry} from './forest'
 import {field,inMeadow} from './kurya'
@@ -131,10 +133,12 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   const size=[1536,640,192,0][level]
   const shore=z===-2048&&(x===-1024||x===-512)
   const spillway=z===-12800&&x>=5120&&x<=6144
-  const grid=spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
+  const coast=bankTile(c)
+  const grid=coast&&level<2?4:spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
   const vertex=(xx,zz,y=ground(xx,zz))=>{
+    if(coast&&nearBank(xx,zz))y=bankTerrain(xx,zz,y)
     const dx=ground(xx-9,zz)-ground(xx+9,zz),dz=ground(xx,zz-9)-ground(xx,zz+9)
     const r=Math.hypot(dx,dz,18)
     m.vertex(xx,y,zz,dx/r,18/r,dz/r,(xx-x)/T,(zz-z)/T,0xffffff,0)
@@ -255,6 +259,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   shoppingCourt(ctx,occ,x,z,level)
   if(streets)surfaces(ctx,occ,x,z,streets,level)
   if(nevskyTile(c))squarePaint(ctx,occ,level)
+  if(coast)bankPaint(ctx,occ)
   forecourtPaint(ctx,occ,x,z,streets)
   // A compact occlusion layer supplies contact shadows even beyond the directional maps.
   ctx.globalCompositeOperation='destination-out'

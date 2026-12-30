@@ -534,3 +534,35 @@ import {buildingData} from '../src/buildings'
   assert.ok(Math.abs(f.y+.284-prev)<.001)
   console.log('Checked square and faculty searches, fountain rim and 337 samples to the front door')
 }
+
+import {bankPoint,high,landing,terrace,low,slips,toe} from '../src/kama-steps'
+import {embankmentModel} from '../src/kirov-bank'
+{
+  const tiles=nearby(...bankPoint(0,0),511),idx=new StreetIndex(tiles)
+  let count=0
+  function stairWalk(a,b,i,j,h,H){
+    let prev=h
+    for(let k=0;k<=600;k++){
+      const [x,z]=bankPoint(a+(i-a)*k/600,b+(j-b)*k/600),y=idx.surface(x,z,prev)
+      assert.ok(Math.abs(prev-y)<.169,'Drop at '+[a,b,k,y,prev])
+      assert.ok(!walkBlocked(idx,x,z,y),'Blocked stair at '+[a,b,k,x,z])
+      prev=y;count++
+    }
+    assert.ok(Math.abs(prev-H)<.014,'Stair ended at '+prev+' instead of '+H)
+  }
+  for(const s of [-1,1]){
+    stairWalk(s*26.1,-18,s*26.1,1.4,high,terrace)
+    stairWalk(s*67.5,-18,s*67.5,5.54,high,landing)
+    stairWalk(s*67.5,5.54,s*21,5.54,landing,low)
+    stairWalk(s*21,5.54,s*21,12,low,low)
+    for(const [u,v] of [[s*65,-6],[s*70,-3],[s*50,8],[s*9,3],[s*46,15.71]])assert.ok(wallAt(idx,...bankPoint(u,v),.25))
+  }
+  for(const s of slips)stairWalk(s,12,s,toe(s)-.215,low,.16)
+  for(const level of [0,1,2]){
+    const g=new MeshBuilder()
+    embankmentModel(g,level)
+    const {v,i}=g.data()
+    assert.ok(v.every(Number.isFinite)&&i.every(j=>j<v.length/10))
+  }
+  console.log(count+' steps along the four upper stair routes, two turns and four slipways')
+}

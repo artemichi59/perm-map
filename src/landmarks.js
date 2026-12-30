@@ -258,7 +258,7 @@ function kirov(g,b,d,level){
     each(13,71,x=>side.box(x,5.29,.28,.34,15.89,.66,ivory,STONE))
   }
   const back=f.frame(0,0,-38.55,PI)
-  each(8,29.71,x=>{for(let y of [-1.85,3.1,7.83])glazing(back,x,y,.07,2.44,3.28,3,2)})
+  riverFacade(back,level)
 }
 function rotunda(g,b,d,level){
   const f=g.frame(1177.6,d.y,-607.5,-.48)
@@ -541,6 +541,7 @@ import {civic} from './civic'
 import {zakama} from './zakama'
 import {fillingStations} from './fuel'
 import {stationBuilding} from './forecourts'
+import {embankmentModel,riverFacade} from './kirov-bank'
 import {faculty} from './nevsky'
 import {bravo} from './bravo'
 import {powerhouse} from './dam'
@@ -640,6 +641,7 @@ const monuments=[...parkSites,
   [1221,-2354,shoreLetters,2],[575,-1085,saltEars,1],[435,-1160,bear,1]
 ]
 export function specialSites(c,g,level){
+  if(c.x===-16384&&c.z===0&&level<3)embankmentModel(g,level)
   fillingStations(c,g,level)
   for(const [x,z,make,lod] of monuments)if(level<=lod&&x>=c.x&&x<c.x+512&&z>=c.z&&z<c.z+512)make(g,x,ground(x,z),z,level)
 }

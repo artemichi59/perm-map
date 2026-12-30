@@ -1,3 +1,4 @@
+import {nearBank,bankUV,bankPoint} from './kama-steps'
 import {nevskyTile,basin} from './nevsky-plan'
 import {nevskySquare} from './nevsky'
 import {shoppingLots} from './bravo'
@@ -160,6 +161,7 @@ export function town(c,g,local,level,index){
     pools.push([x,z,r,t])
     if(h)spots.push([x,ground(x,z)+h,z,t])
   }
+  if(c.x===-16384&&c.z===0)for(const s of [-1,1])for(const i of [20.38,55.67])glow(...bankPoint(s*i,-.237),15,7.45,1)
   const square=nevskyTile(c)
   if(square)nevskySquare(c,g,level,glow,bench,bin,play,active,flowers)
   for(const [k,h,p,holes] of c.s){
@@ -266,7 +268,7 @@ export function town(c,g,local,level,index){
       const n=length(p)
       for(let d=8;d<n;d+=26){
         const [x,z,a]=along(p,d,-width*.5-.51)
-        if(!freePole(index,x,z))continue
+        if(!freePole(index,x,z)||nearBank(x,z)&&Math.abs(bankUV(x,z)[0])<101)continue
         lamp(g,x,ground(x,z),z,a,false);glow(x,z,10,4.41)
         if(full&&hash(x,z)%4===0)bench(g.frame(x,ground(x,z),z,a).frame(2.56,0,0))
       }

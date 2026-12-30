@@ -1,3 +1,4 @@
+import {nearBank,bankGrade,bankTile,riverFloor} from './kama-steps.js'
 import {schoolFront,nevskyTile} from './nevsky-plan.js'
 import {crest,tailwater} from './pools.js'
 import {assignProfile,gradeControls,heightAlong,chainage} from './grades.js'
@@ -92,6 +93,7 @@ export function cell(u,v){
       w[1]=10.25;w[2]=25
     }
   }
+  if(bankTile(c))c.w=c.w.filter(w=>w[0]!==10||Math.hypot(w[4][0]+16352,w[4][1]-299)>73)
   if(nevskyTile(c))schoolFront(c)
   if(u===-24&&v===-12)c.w.push(...irbitFences)
   for(const [strip,yak,p] of medians[k]||[])c.w.push([17,.7,0,0,p,-1,strip,yak])
@@ -114,6 +116,7 @@ export function ground(x,z){
   const u=clamp((x-X0)/16,0,3583.99999),v=clamp((z-Z0)/16,0,2623.99999)
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   const y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  if(nearBank(x,z))return riverFloor(x,z,bankGrade(x,z,y))
   if(x>5450&&x<6530&&z> -12858&&z< -12422)return tailwater(x,z,y)
   return x> -638&&x< -174&&z< -1657&&z> -1835?bank(x,z,y):y
 }
