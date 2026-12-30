@@ -36,8 +36,7 @@ function pin(c,uv){
 }
 export function capture(ui){
   const {view:r,player}=ui
-  r.render(ui.time,player.altitude,ui.world.water)
-  const source=copyCanvas(r.canvas,2560)
+  const source=r.capture(ui.time,player.altitude,ui.world.water,c=>copyCanvas(c,2560))
   const [x,z,alt,angle,tilt]=player.pose
   const pose=[round(x),round(z),round(Math.max(0,alt)),round(Math.atan2(Math.sin(angle),Math.cos(angle)),5),round(tilt,5)]
   const {light,weather,season}=r

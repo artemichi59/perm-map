@@ -32,9 +32,11 @@ function progress(n,label){
 function pref(obj,key,def){return Object.hasOwn(obj,key)?key:def}
 async function start(){
   const params=new URLSearchParams(location.search)
-  const opts={quality:(navigator.deviceMemory||8)<5?0:1,sensitivity:1,volume:.45,flySpeed:1,traffic:1,people:1,...load('settings',{})}
+  const mobile=matchMedia('(pointer: coarse)').matches
+  const opts={adaptive:mobile,quality:(navigator.deviceMemory||8)<5?0:1,sensitivity:1,volume:.45,flySpeed:1,traffic:1,people:1,...load('settings',{})}
   if(params.has('quality'))opts.quality=clamp(Math.floor(+params.get('quality')||0),0,2)
-  const view=new View($('view'),opts.quality>0)
+  if(![0,1,2].includes(opts.quality))opts.quality=1
+  const view=new View($('view'),opts.quality,mobile)
   $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();fail(new Error('Браузер остановил графический процесс.'))})
   progress(.08,'Читаем карту')
   const dem=decodeHeight(window.HEIGHT),city=unzip(window.CITY)
@@ -82,6 +84,8 @@ async function start(){
       last=ms
       requestAnimationFrame(frame);return
     }
+    if(ready&&!ui.modal&&!document.hidden)view.adapt(ms-last)
+    else view.resolution.resetSamples()
     const dt=clamp((ms-last)/1000,0,.096);last=ms;t+=dt
     if(ready){ui.tickTour(dt);ui.tickWeather(ms)}
     player.update(dt,t,ready&&!ui.modal?controls.read():undefined)
@@ -107,7 +111,7 @@ async function start(){
     if(ms-prev>730){
       if(!info.hidden){
         const r=view.renderer.info.render
-        info.textContent=player.mode+' '+player.pose.map(n=>n.toFixed(2)).join(' ')+' · '+Math.round(count*1000/(ms-prev))+' fps · '+world.items.size+'/'+world.wanted.size+' · '+r.calls+' calls · '+(r.triangles/1e6).toFixed(2)+'M · '+mobility.count+' vehicles · '+people.count+' people'
+        info.textContent=player.mode+' '+player.pose.map(n=>n.toFixed(2)).join(' ')+' · '+Math.round(count*1000/(ms-prev))+' fps · '+view.canvas.width+'×'+view.canvas.height+' · '+world.items.size+'/'+world.wanted.size+' · '+r.calls+' calls · '+(r.triangles/1e6).toFixed(2)+'M · '+mobility.count+' vehicles · '+people.count+' people'
       }
       count=0;prev=ms
     }

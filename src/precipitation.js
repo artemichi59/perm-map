@@ -99,6 +99,7 @@ export class Precipitation {
       c.lookAt(p);c.updateMatrixWorld()
       u.coverMatrix.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
       r.setRenderTarget(this.target)
+      this.view.visibility.select(c)
       scene.overrideMaterial=depth;r.render(scene,c);scene.overrideMaterial=null
     }
   }

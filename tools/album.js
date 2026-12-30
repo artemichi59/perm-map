@@ -1,5 +1,6 @@
 // This entry point is used only by the local postcard renderer.
 // Run the exact scene pipeline that a player sees, including shadows and traffic.
+import {profile} from './profile'
 import {View,climates,seasons,weathers} from '../src/render'
 import {World} from '../src/world'
 import {initData,decodeHeight,unzip} from '../src/geo'
@@ -83,7 +84,7 @@ function testRiver(view,world,player,t){
 async function render(){
   const views=[...highlights,...extra].filter(s=>!keys.length||keys.includes(s.id))
   if(!views.length)throw new Error('No matching viewpoints')
-  const view=new View(scene,true),dem=decodeHeight(window.HEIGHT),city=unzip(window.CITY)
+  const view=new View(scene,params.has('ultra')?2:1,params.has('mobile')),dem=decodeHeight(window.HEIGHT),city=unzip(window.CITY)
   initData(window.CELLS,dem,city.br)
   const world=new World(view,window.CELLS,dem,city)
   const grid=new LocalGrid(),glows=new Glows(view),mobility=new Mobility(view,world,glows)
@@ -115,6 +116,7 @@ async function render(){
       await nextTile(world)
       t+=.0036
     }
+    while(view.visibility.pending.size)view.visibility.compact()
     for(let i=0;i<12;i++){
       const dt=.035
       t+=dt
@@ -133,6 +135,10 @@ async function render(){
     const res=await fetch('/render/'+s.id,{method:'POST',body:blob,headers:{'x-album-token':ALBUM_TOKEN}})
     if(s.id==='ice'&&params.has('check'))check=' · '+testRiver(view,world,player,t)
     if(!res.ok)throw new Error('Cannot save '+s.id)
+    if(params.has('bench')){
+      const frames=Math.max(1,Math.min(180,+params.get('bench')||30))
+      check+=' · '+s.id+' '+await profile(view,world,mobility,people,glows,player,options,t,frames)
+    }
     await next()
   }
   status.value='Done · '+n+' views'+check

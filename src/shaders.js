@@ -203,6 +203,7 @@ uniform vec3 haze;
 uniform vec3 eye;
 uniform vec4 follow;
 uniform float density;
+uniform float ultra;
 uniform float skyAz;
 uniform float skyAlt;
 uniform float skyScale;
@@ -215,8 +216,8 @@ uniform sampler2DArray walls;
 uniform sampler2DArray plants;
 uniform sampler2D signMap;
 uniform sampler2D railMap;
-uniform sampler2D smNear;
-uniform sampler2D smFar;
+uniform sampler2DShadow smNear;
+uniform sampler2DShadow smFar;
 uniform mat4 lightNear;
 uniform mat4 lightFar;
 uniform float shadowAmount;
@@ -274,18 +275,15 @@ vec3 atmosphere(vec3 c,vec3 V,float d){
   vec3 fog=fogColor(V);
   float k=density*mix(1.,.58,clamp(eye.y*.00085,0.,1.));
   float f=1.-exp(-d*k*(.73+.42*min(1.,d/2500.)));
-  f=max(f,smoothstep(2980.,5680.,d));
+  f=max(f,smoothstep(2980.+ultra*395.,5680.+ultra*695.,d));
   c=mix(c,fog,f);
   c+=sunColor*.102*pow(sat(dot(V,sun)),18.)*(1.-exp(-d*.009));
   return c;
 }
-float pcf(sampler2D map,vec3 p,float dx,float bias){
-  vec2 i=p.xy/dx-.5;
-  vec2 f=fract(i);vec2 k=(floor(i)+.5)*dx;
-  float z=p.z-bias;
-  vec4 sampleDepth=vec4(texture(map,k).r,texture(map,k+vec2(dx,0)).r,texture(map,k+vec2(0,dx)).r,texture(map,k+dx).r);
-  vec4 val=step(vec4(z),sampleDepth);
-  return mix(mix(val.x,val.y,f.x),mix(val.z,val.w,f.x),f.y);
+// WebGL 2 performs the four depth comparisons and bilinear weighting in
+// one filtered shadow lookup. The surrounding four-tap kernel is unchanged.
+float pcf(sampler2DShadow map,vec3 p,float bias){
+  return texture(map,vec3(p.xy,p.z-bias));
 }
 float inMap(vec3 p){
   return 1.-smoothstep(.43,.496,max(abs(p.x-.5),max(abs(p.y-.5),abs(p.z-.5))));
@@ -298,11 +296,11 @@ float shade(vec3 P,vec3 N){
   vec3 b=(lightFar*vec4(P+sn*(.2+.56*slope),1.)).xyz*.5+.5;
   float nearWeight=inMap(a),farWeight=inMap(b);
   float farVis=1.,nearVis=1.;
-  if(nearWeight<1.&&farWeight>0.)farVis=mix(1.,pcf(smFar,b,texel.y,.00009+slope*.00013),farWeight);
+  if(nearWeight<1.&&farWeight>0.)farVis=mix(1.,pcf(smFar,b,.00009+slope*.00013),farWeight);
   if(nearWeight>0.){
     float bias=.000056+.00009*slope;
     vec2 off=texel.x*vec2(.63,.31);
-    nearVis=(pcf(smNear,a+vec3(off,0.),texel.x,bias)+pcf(smNear,a-vec3(off,0.),texel.x,bias)+pcf(smNear,a+vec3(-off.y,off.x,0.),texel.x,bias)+pcf(smNear,a+vec3(off.y,-off.x,0.),texel.x,bias))*.25;
+    nearVis=(pcf(smNear,a+vec3(off,0.),bias)+pcf(smNear,a-vec3(off,0.),bias)+pcf(smNear,a+vec3(-off.y,off.x,0.),bias)+pcf(smNear,a+vec3(off.y,-off.x,0.),bias))*.25;
   }
   return mix(1.,mix(farVis,nearVis,nearWeight),shadowAmount);
 }
@@ -413,6 +411,10 @@ void main(){
     if(d<240.){
       float tex=(gray(detail(k==2?4:5,uv*(k==2?.36:.27)))-.50);
       base*=1.+(k==2?.51:.31)*tex*(1.-smoothstep(130.,240.,d))*tint;
+      if(ultra>.5&&d<62.){
+        float grain=gray(detail(5,uv*1.79))-.50;
+        base*=1.+.32*grain*tint*(1.-smoothstep(23.,62.,d));
+      }
     }
     if(a.a<.60){
       float room=hash(floor(tc)+vec2(seed*4.3,seed));
@@ -612,12 +614,25 @@ void main(){
   float trees=sat(field.b*2.);
   float sparkle=0.;
   float grassTex=1.,asphaltTex=1.,pavingTex=1.,dirtTex=1.;
+  // Derivatives precede the material branches: stable mip choice along
+  // mixed road edges without four anisotropic samples on every surface.
+  vec2 dx=dFdx(p),dy=dFdy(p);
   if(fine>.001){
-    grassTex=mix(1.,gray(detail(0,p*.264))/.52,.78*fine);
-    asphaltTex=mix(1.,gray(detail(1,p*.172))/.35,.98*fine);
-    vec2 stoneUV=mat2(.895,.446,-.446,.895)*p;
-    pavingTex=mix(1.,gray(detail(2,stoneUV*.326))/.284,.69*fine);
-    dirtTex=mix(1.,gray(detail(3,p*.16))/.45,.72*fine);
+    if(max(asphalt,max(stone,dirt))<.999)
+      grassTex=mix(1.,gray(textureGrad(mats,vec3(p*.264,0.),dx*.264,dy*.264).rgb)/.52,.78*fine);
+    if(asphalt>.001||line>.001||wet>.002||map.b>.75){
+      asphaltTex=mix(1.,gray(textureGrad(mats,vec3(p*.172,1.),dx*.172,dy*.172).rgb)/.35,.98*fine);
+      if(ultra>.5&&d<47.&&asphalt>.06){
+        vec2 q=p.yx*1.13;
+        float pea=gray(textureGrad(mats,vec3(q,1.),dx.yx*1.13,dy.yx*1.13).rgb);
+        asphaltTex*=1.+.49*clamp(pea-.35,-.13,.21)*(1.-smoothstep(14.,47.,d));
+      }
+    }
+    if(stone>.001){
+      mat2 stoneUV=mat2(.895,.446,-.446,.895)*.326;
+      pavingTex=mix(1.,gray(textureGrad(mats,vec3(stoneUV*p,2.),stoneUV*dx,stoneUV*dy).rgb)/.284,.69*fine);
+    }
+    if(dirt>.001)dirtTex=mix(1.,gray(textureGrad(mats,vec3(p*.16,3.),dx*.16,dy*.16).rgb)/.45,.72*fine);
   }
   vec3 grass=mix(vec3(.365,.413,.222),vec3(.171,.25,.134),trees);
   grass=mix(grass,grass*vec3(1.35,.929,.76),autumn);

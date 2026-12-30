@@ -94,6 +94,8 @@ export class Mobility{
     const d=Math.max(dist,Math.abs(this.view.camera.position.y-y))
     if(d>1470&&k!==8)return
     const q=d<(k>3?104:67)?0:d<(k>3?368:206)?1:2
+    const extent=k===8?28:k===9?16:k===4||k===11?8:4.5
+    if(dist&&this.view.actor&&!this.view.actor(x,y+1,z,extent,q<2?(k>2?4:2.6):0))return
     let id=k*3+q
     let m=this.batches.entries.get(id)
     if(!m)m=this.batches.init(id,vehicle(k,q),q===2?1330:q===1?541:181,q<=1,q<2||k===8)
@@ -115,13 +117,14 @@ export class Mobility{
   }
   update(x,z,time,dt,player,options={}){
     const q=this.view.high?1:.6
+    this.view.updateLens?.(this.world.water)
     this.eyeX=x;this.eyeZ=z
     this.batches.begin();this.shadow.count=0;this.count=0
     this.traffic.rail.rider=player?.ride||null
     this.traffic.rail.season(this.view.season==='winter')
     const lamp=this.view.u.lampTime.value
     this.traffic.park(this.world,x,z,player?.obstacle)
-    this.traffic.update(x,z,time,dt,(options.traffic??1)*q,player?.obstacle,player?.grid.get(x,z))
+    this.traffic.update(x,z,time,dt,(options.traffic??1)*q,player?.obstacle,player?.grid.get(x,z),this.view)
     drawRails(this,x,z)
     for(const car of this.traffic.cars){
       const d=Math.hypot(x-car.x,z-car.z)
@@ -135,7 +138,7 @@ export class Mobility{
         const d=Math.hypot(cx-x,cz-z)
         if(d>(q<1?580:859))continue
         const color=paintColors[hash(cx*10,cz*10)%paintColors.length]
-        this.draw(k,cx,ground(cx,cz)+.012,cz,a,tilt,0,color,d,0,true,0,hash(cx*10,cz*10))
+        this.draw(k,cx,(spot.height??=ground(cx,cz))+.012,cz,a,tilt,0,color,d,0,true,0,hash(cx*10,cz*10))
       }
       if(lamp>.04&&c.spots)for(const [u,y,v,t] of c.spots){
         this.glows.add(u,y,v,t===1?0xe5f3ff:0xffd38a,4.24,lamp*1.25)

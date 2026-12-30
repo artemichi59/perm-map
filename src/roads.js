@@ -230,13 +230,19 @@ export class RoadTraffic{
   }
   // Reserve the player's space before seeding traffic or drawing parked cars.
   park(world,x,z,player){
-    this.parked.clear();this.player=player
+    this.player=player
+    // Static reservations cover the player's neighbourhood with a travel
+    // margin. Rebuild on a tier swap, teleport or after moving a city block.
+    if(world.parkingRevision!=null&&this.parkRevision===world.parkingRevision&&
+       this.parkWorld===world&&(x-this.parkX)**2+(z-this.parkZ)**2<32**2)return
+    this.parkX=x;this.parkZ=z;this.parkWorld=world;this.parkRevision=world.parkingRevision
+    this.parked.clear()
     this.depot??=new Depot()
     this.depot.park(this.parked,x,z)
     for(const tile of world.items.values())if(tile.level<=1&&tile.parked){
       for(const p of tile.parked){
         const [u,v,a,k]=p
-        if(Math.abs(x-u)>412||Math.abs(z-v)>412){p.hidden=false;p.reserved=false;continue}
+        if(Math.abs(x-u)>444||Math.abs(z-v)>444){p.hidden=false;p.reserved=false;continue}
         const q=p.body??=body({x:u,z:v,a,k,y:ground(u,v),v:0,parked:true})
         // A parked vehicle remains solid. Reconsider a suppressed parking slot
         // only outside the close view, never pop it in behind a pedestrian.
@@ -249,7 +255,7 @@ export class RoadTraffic{
       }
     }
   }
-  update(x,z,time,dt,density=1,player=null,index=null){
+  update(x,z,time,dt,density=1,player=null,index=null,view=null){
     this.player=player?.radius?player:player?body({...player,y:player.y??ground(player.x,player.z),a:player.a||0},12):null
     this.index=index
     if(density<=0){
@@ -278,10 +284,26 @@ export class RoadTraffic{
       if(c.gate&&c.distance>=c.until&&!onRails(this.graph.tracks,c,.1))c.gate=c.via=null
       protect(this,c)
     }
+    const elapsed=dt
     for(const car of this.cars){
       const e=car.edge,travel=e.l-car.j,half=car.half
       const dist=Math.hypot(x-car.x,z-car.z)
       if(dist>1540){car.dead=true;continue}
+      // The broad phase above keeps every vehicle solid on every frame.
+      // Stagger only distant or hidden drivers, never junction reservations
+      // on the rails or the player neighbourhood. Bound the integration step.
+      dt=elapsed
+      if(view?.actor&&dt>0){
+        if(!car.gate&&dist>132){
+          const hidden=!view.actor(car.x,car.y+1,car.z,18)
+          const interval=hidden?.128:dist>590?.064:0
+          if(interval){
+            if(car.debt==null)car.debt=-interval*(car.id%13)/13
+            if(car.debt+dt<interval){car.debt+=dt;continue}
+          }
+        }
+        dt=Math.min(.15,dt+Math.max(0,car.debt||0));car.debt=0
+      }
       if(!car.turn&&travel<35)car.turn=nextEdge(e,this.r)
       let speed=car.cruise,hard=Infinity,leader=null
       const signal=!car.gate&&e.signal&&phase(e.angle,time)!==2

@@ -37,6 +37,7 @@ function settings(ui){
   return heading('Настройки')+
     choices('language','Язык интерфейса',{ru:'Русский',en:'English'},language)+
     choices('quality','Детализация',{0:'Базовая',1:'Высокая',2:'Ультра'},o.quality)+
+    choices('adaptive','Разрешение 3D',{on:'Авто',off:'Фиксированное'},o.adaptive?'on':'off')+
     choices('traffic','Транспорт',{off:'Выкл.',low:'Меньше',on:'Обычно'},!o.traffic?'off':o.traffic<1?'low':'on')+
     choices('people','Прохожие',{off:'Выкл.',low:'Меньше',on:'Обычно'},!o.people?'off':o.people<1?'low':'on')+
     '<div class="sliders">'+slider('sensitivity','Чувствительность',ui.sensitivity,.3,2.5,.05)+slider('flySpeed','Скорость полёта',ui.player.flySpeed,.25,3,.05)+slider('volume','Громкость',o.volume,0,1,.01)+'</div>'+

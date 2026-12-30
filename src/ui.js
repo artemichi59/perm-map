@@ -134,7 +134,10 @@ export class Interface{
   setQuality(n){
     this.options.quality=+n
     this.view.high=n>0
-    this.view.scale=n===0?.75:n===2?1.35:1
+    this.view.quality=+n
+    this.view.adaptive=!!this.options.adaptive
+    this.view.u.ultra.value=n===2?1:0
+    this.view.resolution.reset()
     this.view.resize()
     this.world.lastTime=-100
   }
@@ -348,8 +351,12 @@ export class Interface{
   async photo(){
     if(this.modal)this.close()
     const r=this.view
-    r.render(this.time,this.player.altitude,this.world.water)
-    const c=r.canvas
+    const c=r.capture(this.time,this.player.altitude,this.world.water,canvas=>{
+      const image=document.createElement('canvas')
+      image.width=canvas.width;image.height=canvas.height
+      image.getContext('2d').drawImage(canvas,0,0)
+      return image
+    })
     const el=$('flash')
     el.animate?.([{opacity:.72},{opacity:0}],{duration:306,easing:'ease-out'})
     const title=('Пермь — '+$('area').textContent).replace(/[<>:"/\\|?*]+/g,' ')
@@ -456,6 +463,10 @@ export class Interface{
         $('panel').querySelector('[lang="'+language+'"]')?.focus({preventScroll:true})
         break
       }
+      case 'adaptive':
+        this.options.adaptive=v==='on'
+        this.setQuality(this.options.quality)
+        this.persist();panel(this,'settings');break
       case 'quality':case 'people':case 'traffic':
         if(k==='quality')this.setQuality(+v)
         else this.options[k]=v==='off'?0:v==='low'?.47:1

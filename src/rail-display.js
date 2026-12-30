@@ -63,7 +63,7 @@ export function drawRails(t,x,z){
     let prev
     for(const u of r.parts){
       const d=Math.hypot(x-u.x,z-u.z,view.camera.position.y-u.y)
-      if(d>1750){prev=u;continue}
+      if(d>1750||view.actor&&!view.actor(u.x,u.y+2,u.z,u.half+4,d<415?6:0)){prev=u;continue}
       const q=d<(r.train?111:87)?0:d<(r.train?411:302)?1:2
       const m=unitBatch(t,u.tag,q,r.train)
       batches.add(m,u.x,u.y,u.z,u.a,u.tint,u.pitch,0,1,r.v<.5?1:0,r.board,r.door)
@@ -80,7 +80,7 @@ export function drawRails(t,x,z){
     let prev
     for(const u of r.parts){
       const d=Math.hypot(x-u.x,z-u.z,view.camera.position.y-u.y)
-      if(d>1450){prev=u;continue}
+      if(d>1450||view.actor&&!view.actor(u.x,u.y+2,u.z,u.half+4,d<415?6:0)){prev=u;continue}
       const q=d<75?0:d<268?1:2
       const m=unitBatch(t,u.tag,q,r.train)
       batches.add(m,u.x,u.y,u.z,u.a,u.tint,u.pitch,0,1,-1,-1,0)

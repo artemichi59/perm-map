@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {Visibility,volume,inVolume} from './visibility'
+import {Resolution} from './resolution'
 import {Precipitation} from './precipitation'
 import {conditions,Front} from './weather'
 import {railAtlas} from './rail-atlas'
@@ -15,7 +17,11 @@ export function geometry(data){
     geo.setAttribute(key,new T.InterleavedBufferAttribute(buf,count,offset))
   }
   geo.setIndex(new T.BufferAttribute(data.i,1))
-  geo.computeBoundingSphere()
+  if(data.tree){
+    geo.partition=data.tree
+    const bounds=geo.boundingBox=new T.Box3(new T.Vector3().fromArray(data.tree),new T.Vector3().fromArray(data.tree,3))
+    geo.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
+  }else geo.computeBoundingSphere()
   return geo
 }
 export function mesh(data,mat,shadow=true){
@@ -41,6 +47,8 @@ function material(uniforms,fragment,vertex=shaders.vertex,opts={}){
 function target(n){
   const t=new T.WebGLRenderTarget(n,n,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false})
   t.depthTexture=new T.DepthTexture(n,n,T.UnsignedIntType);t.depthTexture.type=T.UnsignedIntType
+  t.depthTexture.compareFunction=T.LessEqualCompare
+  t.depthTexture.magFilter=t.depthTexture.minFilter=T.LinearFilter
   const c=new T.OrthographicCamera(-100,100,100,-100,1,800);c.layers.set(1)
   return {t,c,m:new T.Matrix4(),origin:V(1e6,0,0),last:-500,rev:-1}
 }
@@ -48,8 +56,10 @@ const blank=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1,T.RGBAFormat)
 blank.needsUpdate=true
 const vec3=(a)=>new T.Vector3().fromArray(a)
 export class View{
-  constructor(canvasEl,quality=1){
-    this.high=quality
+  constructor(canvasEl,quality=1,mobile=matchMedia('(pointer: coarse)').matches){
+    this.high=quality>0
+    this.mobile=mobile;this.adaptive=mobile;this.quality=+quality
+    this.resolution=new Resolution()
     this.renderer=new T.WebGLRenderer({canvas:canvasEl,antialias:true,powerPreference:'high-performance',alpha:false,preserveDrawingBuffer:false})
     const r=this.renderer
     r.info.autoReset=false
@@ -58,16 +68,20 @@ export class View{
     this.camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.19,15500)
     this.camera.rotation.order='YXZ'
     this.scene=new T.Scene()
-    this.scale=1
+    this.visibility=new Visibility(this.scene,mesh)
+    this.lens=new T.Frustum()
+    this.clipMatrix=new T.Matrix4()
     this.revision=0
     this.time=0;this.frame=0
     this.skyMaps={}
-    this.u=uniforms({clock:0,eye:V(),follow:new T.Vector4(0,0,0,0),rightXZ:new T.Vector2(1,0),wind:1,sun:V(),sunColor:V(),ambient:V(),haze:V(),skyColor:V(),
+    this.u=uniforms({clock:0,eye:V(),follow:new T.Vector4(0,0,0,0),rightXZ:new T.Vector2(1,0),wind:1,ultra:quality===2?1:0,sun:V(),sunColor:V(),ambient:V(),haze:V(),skyColor:V(),
       density:.0003,snow:0,frost:0,rain:0,overcast:0,autumn:0,night:0,lampTime:0,skyTint:V(),cloudTint:V(),cloudMap:blank,cloudAz:0,wet:0,flurry:0,thunder:0,strikeAz:0,skyBlend:1,oldSky:blank,oldSkyTransform:V(),flash:0,skyAz:.5,skyAlt:0,skyScale:1,
       mats:null,walls:null,plants:null,signMap:blank,railMap:blank,skyMap:null,surface:null,control:blank,nightMap:blank,hasMask:0,smNear:null,smFar:null,
       lightNear:new T.Matrix4(),lightFar:new T.Matrix4(),shadowAmount:1,texel:new T.Vector2(1/2048,1/3072),beacon:new T.Vector4(),
       reflectionMap:blank,reflectionMatrix:new T.Matrix4(),hasReflection:0,wake:new T.Vector4()})
-    this.shadows=[target(2048),target(3072)]
+    const near=mobile?1280:2048,far=mobile?1792:3072
+    this.shadows=[target(near),target(far)]
+    this.u.texel.value.set(1/near,1/far)
     this.reflection=new T.WebGLRenderTarget(640,360,{minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true})
     this.mirror=new T.PerspectiveCamera()
     this.mirror.layers.set(2)
@@ -121,9 +135,45 @@ export class View{
     this.camera.aspect=w/h
     this.camera.fov=w<h?71:59
     this.camera.updateProjectionMatrix()
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,this.high?1.55:1.12)*this.scale)
-    this.renderer.setSize(w,h,false)
-    this.reflection.setSize(Math.ceil(w*.45),Math.ceil(h*.45))
+    this.resolution.resetSamples()
+    this.resizeBuffer()
+    const k=this.mobile?Math.min(.56,Math.sqrt(164000/(w*h))):.45
+    this.reflection.setSize(Math.ceil(w*k),Math.ceil(h*k))
+    this.u.hasReflection.value=0
+  }
+  resizeBuffer(still=false){
+    const w=innerWidth,h=innerHeight
+    let ratio=this.resolution.ratio(w,h,devicePixelRatio,this.quality,this.mobile,this.adaptive&&!still)
+    if(this.mobile&&still&&this.adaptive)ratio=Math.min(ratio,Math.sqrt(2600000/(w*h)))
+    if(this.canvas.width!==Math.floor(w*ratio)||this.canvas.height!==Math.floor(h*ratio)){
+      this.renderer.setDrawingBufferSize(w,h,ratio)
+    }
+  }
+  adapt(delta){
+    if(this.adaptive&&this.resolution.sample(delta))this.resizeBuffer()
+  }
+  capture(time,alt,level,copy){
+    this.resizeBuffer(true)
+    try{
+      this.render(time,alt,level)
+      return copy(this.canvas)
+    }finally{this.resizeBuffer()}
+  }
+  updateLens(water){
+    const eye=this.camera.position
+    this.planes=volume(this.camera,this.lens,this.clipMatrix)
+    this.planeY=this.season!=='winter'&&water!=null&&eye.y-water<305&&this.visibility.nearWater(this.planes,eye,water)?water:null
+    const s=this.u.sun.value
+    this.shadowReach=Math.min(9,1/Math.max(.1,s.y))
+  }
+  actor(x,y,z,r,h=0){
+    if(!this.planes)return true
+    if(inVolume(this.planes,x,y,z,r))return true
+    if(this.planeY!=null&&inVolume(this.planes,x,2*this.planeY-y,z,r))return true
+    if(!h)return false
+    // Also keep a volume containing the shadow projected from this actor.
+    const s=this.u.sun.value,k=this.shadowReach*h*.5
+    return inVolume(this.planes,x-k*s.x,y-h*.5,z-k*s.z,r+k)
   }
   shadow(pass,center,rad,far){
     const r=this.renderer,s=this.scene,u=this.u
@@ -136,6 +186,7 @@ export class View{
     pass.origin.copy(center);pass.last=this.time;pass.rev=this.revision
     r.setRenderTarget(t)
     s.overrideMaterial=this.depth
+    this.visibility.select(c)
     r.render(s,c)
     s.overrideMaterial=null
   }
@@ -147,7 +198,7 @@ export class View{
     center.y=eye.y-alt+11
     const rad=clamp(91+alt*.64,100,445)
     const renew=a.origin.distanceTo(center)>rad*.148||this.time-a.last>1.36
-    const dynamic=alt<110&&this.time-a.last>.068
+    const dynamic=alt<110&&this.time-a.last>(this.mobile?.107:.068)
     if(renew||dynamic||this.time-a.last>.22&&this.revision!==a.rev)this.shadow(a,center,rad,Math.max(600,rad*3.42))
     if(b.origin.distanceTo(center)>119||this.time-b.last>2.59||this.time-b.last>.45&&b.rev!==this.revision)this.shadow(b,center,clamp(773+alt*.41,820,1760),3250)
     u.smNear.value=a.t.depthTexture;u.smFar.value=b.t.depthTexture
@@ -155,7 +206,7 @@ export class View{
   }
   reflect(level){
     if(this.season==='winter'||level==null||this.camera.position.y-level>305){this.u.hasReflection.value=0;return}
-    if(this.frame%3&&this.u.hasReflection.value)return
+    if(this.frame%(this.mobile?4:3)&&this.u.hasReflection.value)return
     const r=this.renderer,s=this.scene,c=this.mirror,eye=this.camera
     c.copy(eye)
     c.layers.set(2)
@@ -166,6 +217,7 @@ export class View{
     this.u.reflectionMatrix.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
     this.u.reflectionMap.value=blank
     r.setRenderTarget(this.reflection)
+    this.visibility.select(c)
     r.render(s,c)
     this.u.reflectionMap.value=this.reflection.texture
     this.u.hasReflection.value=1
@@ -185,8 +237,10 @@ export class View{
     if(!this.drops&&(u.rain.value>.003||u.flurry.value>.003))this.drops=new Precipitation(this)
     this.drops?.update(dt)
     this.updateShadow(alt)
-    this.reflect(water)
+    this.updateLens(water)
+    this.reflect(this.planeY)
     r.setRenderTarget(null)
+    this.visibility.select(c)
     r.render(this.scene,c)
   }
   terrain(data,map,lamps){

@@ -167,6 +167,7 @@ export class People{
     this.states=keep
   }
   put(x,y,z,a,id,color,scale,speed,phase,rate,dist){
+    if(dist&&this.view.actor&&!this.view.actor(x,y+1,z,1.81,dist<95?2.51:0))return
     const q=dist>91?2:dist>27?1:0
     const variant=q===2?id%4:id
     const key=q*12+variant
@@ -202,21 +203,29 @@ export class People{
     const street=(u,v)=>index.overlaps(u,v,-.095,null,r=>r[0]<=3&&!(r[2]&2))
     let s=this.states.get(tag)
     if(!s){
+      // Don't recheck nine rejected spawn points on every frame.
+      if(time<walker.retry)return
       // Search along the path for a usable start, including the sidewalk at
       // the end of a car park. Preserve that choice across cell transitions.
       for(let i=0;i<9;i++){
         const u=(walker.start+i*3.91)%l,[a,b,h]=along(p,u,offset)
-        if((a-x)**2+(b-z)**2>(radius+45)**2)return
+        if((a-x)**2+(b-z)**2>(radius+45)**2){walker.retry=time+.15;return}
         const q=personBody(a,surface(a,b),b,.282*scale)
         if(staticHit(q)||this.occupied(q,null)||!deck&&!bridge&&(street(a,b)||index.track(a,b,q.y,.73)))continue
         s={u,dir:walker.dir,rate:0,cycle:rate*TAU,pause:0,a:h+(walker.dir<0?Math.PI:0),body:q,passing:0,inRoad:false}
         this.states.set(tag,s)
         break
       }
-      if(!s)return
+      if(!s){walker.retry=time+.52+rate*.56;return}
     }
     const prev=s.body
-    if((x-prev.x)**2+(z-prev.z)**2>(radius+45)**2)return
+    const distance2=(x-prev.x)**2+(z-prev.z)**2
+    if(distance2>(radius+45)**2)return
+    if(distance2>72**2&&!s.inRoad&&!s.onRail&&this.view.actor&&!this.view.actor(prev.x,prev.y+1,prev.z,6,2.6)){
+      s.credit=(s.credit||0)+dt
+      if(s.credit<.123+rate*.064){this.people.put(prev);return}
+    }else if(s.credit)s.credit+=dt
+    if(s.credit){dt=Math.min(.185,s.credit);s.credit=0}
     const raw=walker.speed
     s.pause=Math.max(0,s.pause-dt)
     s.rate+=clamp((s.pause?0:raw)-s.rate,-dt*4.93,dt*2.42)

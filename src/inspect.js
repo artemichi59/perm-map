@@ -32,12 +32,12 @@ export function examine(x,z,cat,pad=1){
   return {title,x,z,generic:!street&&water!==0&&water!==18.5,group:'coord',water:water!==null,sub:formatPosition(x,z)}
 }
 export function pickSite(ui,px,py){
-  const {view,world,cat}=ui,c=view.canvas.getBoundingClientRect()
+  const {view,cat}=ui,c=view.canvas.getBoundingClientRect()
   const ray=new Raycaster()
   ray.setFromCamera({x:2*(px-c.x)/c.width-1,y:1-2*(py-c.y)/c.height},view.camera)
   const choices=[]
-  for(const tile of world.items.values())for(const obj of tile.objects){
-    if(obj.material===view.vegetation)continue
+  for(const obj of view.visibility.pickable()){
+    if((obj.sourceMaterial||obj.material)===view.vegetation)continue
     const b=obj.geometry.boundingSphere
     if(!b||!ray.ray.intersectsSphere(b))continue
     choices.push({obj,d:view.camera.position.distanceTo(b.center)-b.radius})

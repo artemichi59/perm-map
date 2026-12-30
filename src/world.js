@@ -16,8 +16,8 @@ export class World {
     this.wanted=new Map()
     this.waiting=new Map()
     this.queue=[];this.incoming=[]
-    this.workers=createWorkers(WORKER_SOURCE,clamp((navigator.hardwareConcurrency||6)-2,2,4))
-    this.jobs=0
+    this.workers=createWorkers(WORKER_SOURCE,clamp((navigator.hardwareConcurrency||6)-2,2,view.mobile?2:4))
+    this.jobs=0;this.parkingRevision=0
     for(const worker of this.workers){
       worker.postMessage({init:true,cells,height:dem,bridges:city.br})
       worker.onmessage=e=>{
@@ -34,9 +34,12 @@ export class World {
   }
   rescan(x,z,alt,angle,now,force=false){
     const moved=Math.hypot(x-this.lastX,z-this.lastZ)
-    if(!force&&moved<37&&now-this.lastTime<1.15&&Math.abs(alt-this.lastAlt)<65)return
+    const turn=Math.cos(angle-this.lastAngle)<.87&&now-this.lastTime>.26
+    if(!force&&!turn&&moved<37&&now-this.lastTime<1.15&&Math.abs(alt-this.lastAlt)<65)return
+    this.lastAngle=angle
     this.lastX=x;this.lastZ=z;this.lastTime=now;this.lastAlt=alt
-    let low=!this.view.high,range=low?3200:5070
+    const low=!this.view.high,ultra=this.view.quality===2,range=low?3200:ultra?6060:5070
+    const sin=Math.sin(angle),cos=Math.cos(angle)
     const queue=[],wanted=new Map()
     for(let v=Math.max(Z0/T,Math.floor((z-range)/T));v<Math.min(Z1/T,(z+range)/T);v++){
       for(let u=Math.max(X0/T,Math.floor((x-range)/T));u<Math.min(X1/T,(x+range)/T);u++){
@@ -45,8 +48,16 @@ export class World {
         if(dist>range+128)continue
         const d=Math.hypot(Math.max(0,Math.abs(dx)-256),Math.max(0,Math.abs(dz)-256))
         const k=u+','+v,prev=this.items.get(k)?.level
-        const level=d<(prev===0?176:113)&&alt<430?0:d<(low?495:prev===1?1117:935)?1:d<(low?1640:prev===2?2960:2630)?2:3
-        const front=(Math.sin(angle)*dx-Math.cos(angle)*dz)/(dist||1)
+        // Keep silhouettes all round the viewer. Beyond a turn buffer, spend
+        // fine road masks and façade density in front. Separate enter/leave
+        // angles keep a slow pan across a cell boundary from rebuilding it.
+        const front=(sin*dx-cos*dz)/(dist||1)
+        if(dist>5180&&front<.06)continue
+        const rear=front<(prev===1||prev===2?-.48:-.12)
+        const near=prev===0?176:113
+        const mid=low?495:rear?665:prev===1?1117:935
+        const far=low?1640:rear?1730:prev===2?2960:2630
+        const level=d<near&&alt<430?0:d<mid?1:d<far?2:3
         const score=d*(1.43-front*.59)+dist*.14+(level===0?-100:0)
         wanted.set(k,level)
         if(prev!==level&&!this.waiting.has(k))queue.push({key:k,u,v,level,score})
@@ -80,7 +91,7 @@ export class World {
     this.view.scene.add(this.base)
   }
   assign(){
-    if(this.incoming.length>14)return
+    if(this.incoming.length>(this.view.mobile?5:14))return
     for(const w of this.workers)if(!w.busy&&this.queue.length){
       const t=this.queue.shift()
       if(this.waiting.has(t.key))continue
@@ -90,13 +101,15 @@ export class World {
   }
   unload(item){
     const v=this.view
+    v.visibility.remove(item.branch)
     for(const m of item.objects){
-      v.scene.remove(m);m.geometry.dispose()
-      if(m.material!==v.solid&&m.material!==v.water&&m.material!==v.vegetation&&m.material!==v.ground)m.material.dispose()
+      m.geometry.dispose()
+      const mat=m.sourceMaterial||m.material
+      if(mat!==v.solid&&mat!==v.water&&mat!==v.vegetation&&mat!==v.ground)mat.dispose()
     }
     for(const t of [item.tex,item.lighting])if(t){t.image.close();t.dispose()}
     this.items.delete(item.key)
-    if(item.level<=1)v.revision++
+    if(item.level<=1){v.revision++;this.parkingRevision++}
   }
   load(task){
     this.waiting.delete(task.key)
@@ -112,7 +125,7 @@ export class World {
     }
     const lighting=task.lights?new THREE.Texture(task.lights):null
     if(lighting){lighting.flipY=false;lighting.needsUpdate=true}
-    const add=m=>{objects.push(m);v.scene.add(m);return m}
+    const add=m=>{objects.push(m);return m}
     add(v.terrain(task.land,tex,lighting))
     if(task.water){
       const m=add(mesh(task.water,v.water,false));m.renderOrder=2
@@ -123,18 +136,19 @@ export class World {
     }
     if(task.plants){
       const m=add(mesh(task.plants,v.vegetation,level<=1));m.renderOrder=3
-      m.geometry.boundingSphere.radius+=30
       if(level<2)m.layers.enable(2)
     }
-    this.items.set(task.key,{level,objects,tex,lighting,key:task.key,parked:task.parked,active:task.active,spots:task.spots})
-    if(level<2)v.revision++
+    const branch=v.visibility.add(task.u,task.v,objects,level)
+    this.items.set(task.key,{level,objects,tex,lighting,branch,key:task.key,parked:task.parked,active:task.active,spots:task.spots})
+    if(level<2){v.revision++;this.parkingRevision++}
   }
   update(now,x,z,alt,angle){
     this.rescan(x,z,alt,angle,now)
     const start=performance.now()
     let n=0
-    while(this.incoming.length&&n++<10&&performance.now()-start<6)this.load(this.incoming.shift())
+    while(this.incoming.length&&n++<10&&performance.now()-start<(this.view.mobile?2.8:6))this.load(this.incoming.shift())
     this.assign()
+    if(!this.waiting.size&&!this.queue.length)this.view.visibility.compact()
     if(now-this.lastWater>.86){
       this.lastWater=now;this.water=null
       let close=640

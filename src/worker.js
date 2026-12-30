@@ -1,4 +1,5 @@
 import {initData,cell,nearby,T} from './geo'
+import {partition} from './spatial'
 import {MeshBuilder} from './mesh'
 import {makeGround} from './ground'
 import {buildHouse} from './buildings'
@@ -26,7 +27,10 @@ self.onmessage=e=>{
     if(c.x===5632&&c.z===-12800)outflow(water,level)
     const out={land:land.data(),water:water.data(),plants:plants.data(),solid:solid.data()}
     const send=[]
-    for(const o of Object.values(out))if(o)send.push(o.v.buffer,o.i.buffer)
+    for(const o of Object.values(out))if(o){
+      o.tree=partition(o,c.x,c.z,o===out.plants)
+      send.push(o.v.buffer,o.i.buffer,o.tree.buffer)
+    }
     const lights=streets?.lighting||null
     if(map)send.push(map)
     if(lights)send.push(lights)
