@@ -50,6 +50,7 @@ export const squares=[
   [2455,-2149,-.47,4,16,25,16],[2718,-2309,-.48,-2,65,40,15]
 ]
 import {estatePaths,estate,localEstate} from './zakam-plan'
+import {shoppingCourt} from './bravo'
 import {bayPaint} from './parking'
 function pavements(ctx,occ,x,z){
   for(const [u,v,a,m,n,w,h,walk] of squares){
@@ -249,6 +250,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   }
   estatePaths(ctx,occ,x,z)
   if(level<2)lanePaint(m,c,byType,local,index)
+  shoppingCourt(ctx,occ,x,z,level)
   if(streets)surfaces(ctx,occ,x,z,streets,level)
   forecourtPaint(ctx,occ,x,z,streets)
   // A compact occlusion layer supplies contact shadows even beyond the directional maps.

@@ -472,3 +472,31 @@ import {powerhouse,outflow} from '../src/dam'
   }
   console.log('Checked both Kama pools, the road and footway, and '+samples+' riverbed samples beneath all 23 bays')
 }
+
+import {mainEntry,secondEntry,entryY,entryBlocked} from '../src/bravo-plan'
+import {walkBlocked} from '../src/contact'
+{
+  const idx=new StreetIndex(nearby(-12051,-4380,540))
+  for(const site of [mainEntry,secondEntry]){
+    const [x,z,a]=site,first=site===mainEntry
+    const f=new MeshBuilder().frame(x,entryY(site),z,a-(first?Math.PI/2:0))
+    for(const ramp of [false,true]){
+      let prev=null
+      for(let j=0;j<=60;j++){
+        const [u,,v]=ramp?f.point((first?6.4:7.76)+8.5-j*.149,0,1.36):f.point(first?3.14:3.94,0,5-.075*j)
+        const h=idx.surface(u,v,prev)
+        assert.ok(!walkBlocked(idx,u,v,h),'Blocked shopping entrance at '+[u,v])
+        if(prev!==null)assert.ok(Math.abs(h-prev)<.34,'Unexpected drop at '+[u,v,h,prev])
+        prev=h
+      }
+      assert.ok(Math.abs(prev-entryY(site)-.455)<.02)
+    }
+  }
+  const c=cell(-24,-9),lot=town(c,new MeshBuilder(),idx.tiles,0,idx)
+  const park=lot.parked.filter(([x,z])=>x> -12124&&x< -11961&&z> -4401&&z< -4358)
+  assert.ok(park.length>=15)
+  for(const [x,z,a] of park)for(const d of [-2.32,0,2.32]){
+    assert.ok(!entryBlocked(x+Math.cos(a)*d,z+Math.sin(a)*d,.93,true),'Car over shopping access at '+[x,z])
+  }
+  console.log('Two shopping entrances, both ramp profiles and '+park.length+' parking positions passed')
+}

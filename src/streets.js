@@ -1,3 +1,4 @@
+import {shoppingLots} from './bravo'
 import {parking} from './parking'
 import {lasva} from './boulevard'
 import {apron,placement,stopSign} from './platforms'
@@ -152,6 +153,7 @@ export function town(c,g,local,level,index){
   const plans=[],spots=[],pools=[],flowers=[],active=[]
   const full=level===0
   const {parked,bays,lot,curb}=parking(c,index,local,g,full,active)
+  shoppingLots(c,lot,plans)
   function glow(x,z,r,h,t=0){
     pools.push([x,z,r,t])
     if(h)spots.push([x,ground(x,z)+h,z,t])

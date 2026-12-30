@@ -1,3 +1,4 @@
+import {nearEntry,entryFloor} from './bravo-plan'
 import {openCanopy,stationsAt} from './forecourts'
 import {portalID,throughPortal} from './zakam-plan'
 import {parkFences} from './park-layout'
@@ -113,6 +114,7 @@ export class StreetIndex{
       const alt=roadY(w,x,z)
       if(alt>y&&(ref===null||alt<ref+1.65||alt<y+.98))y=alt
     })
+    if(walk&&nearEntry(x,z))return entryFloor(x,z,y)
     return walk?Math.max(plazaGround(x,z,y),passage(x,z,ref)??y):y
   }
 }
