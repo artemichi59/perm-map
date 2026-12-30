@@ -169,6 +169,80 @@ function travel(p,u,v,d=.044,fast=false){
   }
   assert.ok(Math.hypot(p.x-u,p.z-v)<.18,'Unobstructed walk to '+[u,v])
 }
+import {roadTube,railTube} from '../src/tunnel-plan'
+import {terrainMesh} from '../src/ground'
+import {tunnelMeshes} from '../src/tunnels'
+{
+  const A=new THREE.Vector3(),B=A.clone(),C=A.clone(),hit=A.clone()
+  for(const [t,cells,lanes] of [
+    [roadTube,[cell(-9,-2)],[-10.37,-7.29,-3.59,3.59,7.29,10.37]],
+    [railTube,[cell(1,-5),cell(2,-5)],[-3.76,0]]
+  ])for(const level of [0,1]){
+    const g=new MeshBuilder()
+    for(const c of cells){terrainMesh(c,level,g);tunnelMeshes(c,g,level)}
+    const {i,v}=g.data()
+    const rays=lanes.map(lane=>{
+      const [x,z]=t.point(-4,lane)
+      return new THREE.Ray(new THREE.Vector3(x,t.base+1.72,z),new THREE.Vector3(t.C,0,t.S))
+    })
+    for(let j=0;j<i.length;j+=3){
+      A.fromArray(v,i[j]*10);B.fromArray(v,i[j+1]*10);C.fromArray(v,i[j+2]*10)
+      if(Math.max(A.y,B.y,C.y)<t.base+1.72||Math.min(A.y,B.y,C.y)>t.base+1.72)continue
+      for(const ray of rays)if(ray.intersectTriangle(A,B,C,false,hit))assert.ok(ray.origin.distanceTo(hit)>t.L+8,'Tunnel obstructed at '+hit.toArray())
+    }
+  }
+}
+{
+  const t=roadTube,dt=.055
+  let drives=0,walks=0,routes=0
+  for(const sign of [-1,1]){
+    const yaw=Math.atan2(sign*t.C,-sign*t.S)
+    const from=sign>0?-4:t.L+4,to=sign>0?t.L+6:-6
+    for(const v of [-10.37,10.37]){
+      const p=explorer([...t.point(from,v),2,yaw,0],'walk')
+      travel(p,...t.point(to,v),.044,true)
+      walks++
+    }
+    for(const lane of [3.59,7.29])for(const camMode of [0,1,2]){
+      const [x,z]=t.point(from,lane*sign)
+      const p=explorer([x,z,2,yaw,0],'drive')
+      Object.assign(p,{x,z,y:ground(x,z),yaw,body:yaw,camMode})
+      for(let j=0;j<192&&sign*(to-t.along(p.x,p.z))>0;j++){
+        p.update(dt,dt*j,{f:1,l:0,up:0,down:0,fast:true})
+        assert.ok(Math.abs(p.y-t.base)<.15)
+        const u=t.along(p.camera.x,p.camera.z)
+        if(u>0&&u<t.L)assert.ok(p.camera.y<t.base+t.roof-.3)
+      }
+      assert.ok(sign*(to-t.along(p.x,p.z))<=0)
+      drives++
+    }
+  }
+  for(const t of [roadTube,railTube]){
+    const [x,z]=t.point(4,t===roadTube?5.44:0)
+    const p=explorer([x,z,t.base+2-ground(x,z),Math.atan2(t.C,-t.S),0],'fly')
+    for(let j=0;j<277&&t.along(p.x,p.z)<t.L+3;j++){
+      p.update(dt,dt*j,{f:1,l:0,up:0,down:0})
+      assert.ok(Math.abs(p.camera.y-t.base-2)<.04)
+    }
+    assert.ok(t.along(p.x,p.z)>=t.L+3)
+  }
+  const r=railTube
+  for(const line of railLines().filter(l=>l.train)){
+    const [dist,loc]=line.near(...r.point(50,0))
+    if(dist>120)continue
+    assert.ok(dist<.15)
+    let last=null
+    for(let d=-130;d<130;d+=.5){
+      const q=line.point(loc+d)
+      if(last)assert.ok(Math.abs(last.y-q.y)<.05)
+      if(Math.abs(d)<49)assert.ok(ground(q.x,q.z)-q.y>7.48)
+      last=q
+    }
+    routes++
+  }
+  assert.equal(routes,6)
+  console.log('Two-level tunnels ·',drives,'drives,',walks,'walks, 2 flights and',routes,'rail routes')
+}
 let ascents=0
 for(const pass of crossings)for(const i of [0,1])for(const toe of pass.ends[i])for(const dt of [.044,.096]){
   const route=[i?pass.b:pass.a,i?pass.a:pass.b,pass.ends[1-i][0]]

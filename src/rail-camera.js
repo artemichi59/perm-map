@@ -1,4 +1,5 @@
 import {clamp,ground,lerpAngle,waterAt} from './geo'
+import {railTube,nearRailTube} from './tunnel-plan'
 import {dzLocal,dzPoint} from './rail-crossing'
 
 export function railCamera(p){
@@ -24,10 +25,15 @@ export function trackRail(p){
   const r=p.ride,u=r.head,train=r.train
   const cam=p.camera,cab=p.camMode===1,aerial=p.camMode===2
   const yaw=p.yaw
-  if(cab){
+  // Exterior views lose the whole consist behind stone walls here.
+  // Show the front of the train through the bore, then restore the orbit.
+  const front=train&&nearRailTube(u.x,u.z)?railTube.along(u.x+u.C*u.half,u.z+u.S*u.half):-999
+  const inside=front> -6&&front<railTube.L+6&&Math.abs(railTube.across(u.x,u.z))<2
+  if(cab||inside){
     const d=u.half+.68
     cam.x=u.x+d*u.C;cam.z=u.z+d*u.S;cam.y=u.y+(train?3.26:2.22)+u.pitch*d
-    cam.yaw=yaw+p.orbit;cam.pitch=p.pitch+u.pitch
+    cam.yaw=yaw+(cab?p.orbit:0);cam.pitch=(cab?p.pitch:-.068)+u.pitch
+    cam.focus=0
     return
   }
   const zoom=p.camDistance,freight=r.model==='freight',long=r.model==='5865'

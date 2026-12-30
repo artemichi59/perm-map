@@ -5,6 +5,7 @@ import {openCanopy,stationsAt} from './forecourts'
 import {portalID,throughPortal} from './zakam-plan'
 import {parkFences} from './park-layout'
 import {plazaGround,civicArea} from './precincts'
+import {tubeAt,underground} from './tunnel-plan'
 import {passage} from './crossings'
 import {bounds,inArea,closest,foot,nearestRoad,nearby,ground,waterAt,roadY,clamp} from './geo'
 // 40-m buckets for local queries. Buildings, road segments and lines share the same metric space.
@@ -45,7 +46,7 @@ export class StreetIndex{
       }
       for(const s of c.s)if(s[0]===1)push(bounds(s[2]),s,'water')
       for(const w of c.w){
-        if(w[0]>=12&&w[0]!==14&&w[0]!==17||w[2]&4)continue
+        if(w[0]>=12&&w[0]!==14&&w[0]!==17||w[2]&4&&!w.tube)continue
         const p=w[4],kind=w[0]===17||w[0]>8&&w[0]<12?'walls':'roads'
         if(kind==='walls'&&w[0]!==17&&civicArea((p[0]+p.at(-2))*.5,(p[1]+p.at(-1))*.5))continue
         let x=p[0],z=p[1],d=0
@@ -108,6 +109,13 @@ export class StreetIndex{
   surface(x,z,ref=null,bridge=true,walk=true){
     let y=ground(x,z)
     if(!bridge)return y
+    if(ref!==null&&ref<y-1.1){
+      const t=tubeAt(x,z)
+      if(t){
+        const floor=underground(t,x,z,ref)
+        if(floor!==null)return floor
+      }
+    }
     this.at(x,z,1,'roads',s=>{
       const w=s.w
       if(w[5]<0&&!w.rise||w[0]===7||!walk&&w[0]>4)return

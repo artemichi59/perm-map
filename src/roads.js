@@ -78,7 +78,7 @@ function buildGraph(x,z,range){
     for(const [k,a,b] of c.n)if(k===3)signal.add(nodeId(a,b));else if(k===4&&!isTramStop(a,b))stops.push([a,b])
     for(const w of c.w){
       const k=w[0]
-      if(w[2]&4||k>3)continue
+      if(w[2]&4&&!w.tube||k>3)continue
       const p=w[4]
       let a=get(p[0],p[1])
       for(let i=2;i<p.length;i+=2){

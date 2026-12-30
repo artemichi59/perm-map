@@ -104,6 +104,11 @@ async function render(){
     const l=params.get('light')||s.light||light[s.id]||gold
     view.environment(Object.hasOwn(climates,l)?l:day,s.weather||'clear',s.season||'summer')
     player.asyncPose(s.pose)
+    if(s.mode==='train'&&s.line){
+      const train=mobility.traffic.rail.runs.find(r=>r.line.id===s.line&&r.model===s.vehicle)
+      if(!train)throw Error('No train on route '+s.line)
+      train.jump(train.line.near(...s.pose)[1])
+    }
     if(s.mode)player.switchTo(s.mode,s.vehicle)
     const [x,z,alt,a]=player.pose
     world.rescan(x,z,alt,a,t,true)

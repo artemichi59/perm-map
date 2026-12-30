@@ -138,7 +138,7 @@ export class People{
       for(const w of tile.w){
         const [k,width,flags,name,p,bridge]=w
         if(divided(name,p)||name==='улица Ласьвинская'&&flags===9)continue
-        if(k!==1&&k!==2&&k!==3&&k!==5&&k!==6&&k!==14||flags&4)continue
+        if(k!==1&&k!==2&&k!==3&&k!==5&&k!==6&&k!==14||flags&4&&(!w.tube||k!==5))continue
         if((Math.abs(p[0]-x)>555||Math.abs(p[1]-z)>555))continue
         const seed=hash(p[0]*10,p[1]*10+k)^hash(p.at(-2)*10,p.at(-1)*10)
         const r=rand(seed)
@@ -197,7 +197,7 @@ export class People{
   }
   walk(walker,index,x,z,y,radius,time,dt){
     const {p,l,w,offset,id,rate,scale,shirt,tag}=walker
-    const deck=w?.[6]==='deck',bridge=w&&(w[5]>=0||w.rise)
+    const deck=w?.[6]==='deck',bridge=w&&(w[5]>=0||w.rise||w.tube)
     const surface=(u,v)=>deck?passage(u,v)??ground(u,v):bridge?roadY(w,u,v):plazaGround(u,v,ground(u,v))
     const staticHit=q=>deck?passage(q.x,q.z,null,-.25)===null:!bridge&&walkBlocked(index,q.x,q.z,q.y,.248)
     const street=(u,v)=>index.overlaps(u,v,-.095,null,r=>r[0]<=3&&!(r[2]&2))

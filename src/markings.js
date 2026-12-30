@@ -51,6 +51,7 @@ function paint(m,p,x,z,code){
 }
 function vertex(x,z,across,along){return [x,z,x+z,across,along]}
 const code=(w,fade,cycle=0)=>Math.round(w*.5*255)*65536+Math.round(fade*255)*256+cycle
+import {roadMouth} from './tunnel-plan'
 import {lasva} from './boulevard'
 export function lanePaint(m,c,ways,local,index){
   const {x,z}=c
@@ -102,7 +103,7 @@ export function lanePaint(m,c,ways,local,index){
           const w=offset+q,X=A+(U-A)*f+(s+(S-s)*f)*w,Z=B+(V-B)*f+(t+(R-t)*f)*w
           return vertex(X,Z,q,station+l*f)
         }
-        const blocked=f=>{const [X,Z]=point(f,0);return !runway&&!!overlap(X,Z,a,b,w)}
+        const blocked=f=>{const [X,Z]=point(f,0);return !runway&&(roadMouth(X,Z,2.21)||!!overlap(X,Z,a,b,w))}
         const count=runway?1:Math.ceil(l/2.85)
         let from=0,prev=blocked(0)
         for(let i=1;i<=count;i++){

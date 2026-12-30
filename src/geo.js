@@ -1,3 +1,4 @@
+import {tubeAt,tunnelWay,tunnelGrade,nearRailTube,underground,railTube,portalFence} from './tunnel-plan.js'
 import {quayGrade,artGrade} from './river-port-plan.js'
 import {riverside,northGrade} from './north-bank-plan.js'
 import {stadiumProfile,stadiumTile,stadiumGrade} from './stadium-plan.js'
@@ -90,6 +91,7 @@ export function cell(u,v){
   for(const w of c.w) {
     assignProfile(w)
     w[1]*=.1;w[4]=w[4].map(x=>x*.1)
+    if(w[2]&4||u===-9&&(v===-2||v===-1)||(u===1||u===2)&&v===-5)tunnelWay(w)
     if(w[5]>=0&&bridges[w[5]][5]===492372144){
       for(let j=0;j<w[4].length;j+=2)w[4][j+1]=-12711.3-(w[4][j]-5641.4)*32.5/386.6
     }
@@ -99,6 +101,7 @@ export function cell(u,v){
       w[1]=10.25;w[2]=25
     }
   }
+  if(u===-9&&v===-2||(u===1||u===2)&&v===-5)c.w=c.w.filter(w=>!portalFence(w))
   if(bankTile(c))c.w=c.w.filter(w=>w[0]!==10||Math.hypot(w[4][0]+16352,w[4][1]-299)>73)
   if(nevskyTile(c))schoolFront(c)
   if(stadiumTile(c))stadiumProfile(c)
@@ -123,6 +126,8 @@ export function ground(x,z){
   const u=clamp((x-X0)/16,0,3583.99999),v=clamp((z-Z0)/16,0,2623.99999)
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   let y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  const tube=tubeAt(x,z)
+  if(tube)return tunnelGrade(tube,x,z,y)
   if(x> -16781&&x< -16454&&z>47&&z<386)y=stadiumGrade(x,z,y)
   if(x>1160&&x<1282&&z> -2440&&z< -2306)return quayGrade(x,z,y)
   if(x>217&&x<237&&z> -1935&&z< -1915)return artGrade(x,z,y)
@@ -206,6 +211,7 @@ for(const c of railControls){
   }
 }
 export function railBed(x,z,y=ground(x,z)){
+  if(nearRailTube(x,z))return underground(railTube,x,z,0)??y
   const zone=railZones.get(Math.floor(x/256)+Math.floor(z/256)*1024)
   if(!zone)return y
   let h=y
@@ -241,6 +247,7 @@ export function bridgeY(j,x,z) {
   return b[0]===7?Math.max(curve,railBed(x,z)):curve
 }
 export function roadY(w,x,z){
+  if(w.tube)return w.tube.base+(w[0]===5?.151:0)
   if(w[5]>=0)return bridgeY(w[5],x,z)
   if(!w.rise)return w[0]===7?railBed(x,z):ground(x,z)
   const d=chainage(w[4],x,z),r=w.rise

@@ -5,6 +5,7 @@ import {carsFor} from './rail-spec'
 import {fairway} from './mobility'
 import {lane} from './roads'
 import {body,personBody,drivingBlocked,walkBlocked,roadSurface} from './contact'
+import {tunnelCamera,lowerSurface,tubeAt} from './tunnel-plan'
 import {passage} from './crossings'
 import {startPose} from './places'
 
@@ -317,10 +318,12 @@ export class Explorer{
       this.vz+=((-c*fwd+s*l)*speed-this.vz)*smooth(11)
       this.vy+=(lift*speed-this.vy)*smooth(10.1)
       this.x=capX(this.x+this.vx*dt);this.z=capZ(this.z+this.vz*dt)
-      const y=ground(this.x,this.z)
-      const b=idx.house(this.x,this.z,0,null,this.y)
+      const lower=lowerSurface(this.x,this.z,this.y)
+      const y=lower??ground(this.x,this.z)
+      const b=lower===null&&idx.house(this.x,this.z,0,null,this.y)
       const floor=b?Math.max(y+1.54,buildingData(b).top+buildingData(b).extra+1.51):y+1.41
-      this.y=clamp(this.y+this.vy*dt,floor,1960)
+      const t=lower===null?null:tubeAt(this.x,this.z)
+      this.y=clamp(this.y+this.vy*dt,floor,t?t.base+t.roof-.36:1960)
     }else if(mode==='walk'||mode==='roof'||mode==='skate'){
       const ice=mode==='skate',roof=mode==='roof'
       const steps=!ice&&!roof&&passage(this.x,this.z,this.y,.92,true)!==null
@@ -490,8 +493,10 @@ export class Explorer{
         X=x+S*shift-Math.sin(angle)*d*m;Z=z-C*shift+Math.cos(angle)*d*m
       }
     }
-    c.x=X;c.z=Z;c.y=Math.max(y+h,ground(X,Z)+.427)
+    const support=lowerSurface(X,Z,y)??ground(X,Z)
+    c.x=X;c.z=Z;c.y=Math.max(y+h,support+.427)
     c.yaw=angle;c.pitch=tilt
+    if(mode==='drive'||mode==='walk')tunnelCamera(c,x,z,y)
   }
   applyCamera(){
     const v=this.view.camera,p=this.camera

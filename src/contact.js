@@ -61,6 +61,7 @@ export class BodyGrid{
     return this.near(o.x,o.z,o.half+o.radius+this.maxRadius+pad+2,b=>b!==skip&&touches(o,b,pad))
   }
 }
+import {tunnelBarrier} from './tunnel-plan'
 import {artworkWall} from './river-port-plan'
 import {bankBarrier} from './north-bank-plan'
 import {grandstand} from './stadium-plan'
@@ -81,7 +82,7 @@ export function drivingBlocked(idx,b){
   const n=Math.max(2,Math.ceil((h-.41)*2/(w*1.14)))
   for(let i=0;i<=n;i++){
     const k=(h-.47)*(2*i/n-1),u=x+C*k,v=z+S*k
-    if(safetyRail(u,y,v,w)||y-ground(u,v)<1.97&&(wallAt(idx,u,v,w)||passageBlocked(u,v,y,w)||idx.water(u,v)&&idx.surface(u,v,y)<ground(u,v)+.12))return true
+    if(tunnelBarrier(u,y,v,w)||safetyRail(u,y,v,w)||y-ground(u,v)<1.97&&(wallAt(idx,u,v,w)||passageBlocked(u,v,y,w)||idx.water(u,v)&&idx.surface(u,v,y)<ground(u,v)+.12))return true
     if(entryBlocked(u,v,w,true)||idx.house(u,v,w))return true
   }
   // Corners eliminate diagonal leaks at fences and building edges.
@@ -95,5 +96,5 @@ export function drivingBlocked(idx,b){
 export function roadSurface(idx,x,z,y){return idx.surface(x,z,y,true,false)}
 export function walkBlocked(idx,x,z,y,r=.255){
   const low=y<ground(x,z)+1.18
-  return entryBlocked(x,z,r)||safetyRail(x,y,z,r)||idx.house(x,z,r)||low&&(wallAt(idx,x,z,r)||passageBlocked(x,z,y,r)||idx.water(x,z))
+  return tunnelBarrier(x,y,z,r)||entryBlocked(x,z,r)||safetyRail(x,y,z,r)||idx.house(x,z,r)||low&&(wallAt(idx,x,z,r)||passageBlocked(x,z,y,r)||idx.water(x,z))
 }

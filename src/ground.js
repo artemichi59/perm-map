@@ -1,5 +1,6 @@
 import {bankTile,bankTerrain,nearBank} from './kama-steps'
 import {patchGrid} from './terrain-detail'
+import {tubeTile,refineTube,cutTube,roadTube,insideSeam} from './tunnel-plan'
 import {quayTile,quayDetail,artTile,pavilionDetail} from './river-port-plan'
 import {northTile,northTerrain,detailedStair} from './north-bank-plan'
 import {riverGreen,clearQuay} from './north-bank'
@@ -134,16 +135,16 @@ function surfaces(ctx,occ,x,z,streets,level){
   }
   for(const [px,pz] of streets.active.map(item=>item.slice(1,3)))dot(occ,px,pz,4.12,'#fff')
 }
-export function makeGround(c,local,level,m,water,trees,streets,index){
+export function terrainMesh(c,level,m){
   const {x,z}=c
-  const size=[1536,640,192,0][level]
   const shore=z===-2048&&(x===-1024||x===-512)
   const spillway=z===-12800&&x>=5120&&x<=6144
   const coast=bankTile(c),north=northTile(c),quay=quayTile(c)
   const grid=(coast||north)&&level<2?4:spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
-  const detail=north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:null,patches=[]
+  const tube=level<2?tubeTile(c):null
+  const detail=tube?(x,z)=>refineTube(tube,x,z):north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:null,patches=[]
   const vertex=(xx,zz,y=ground(xx,zz),edge=false)=>{
     if(!edge&&north&&level<2)y=northTerrain(xx,zz,y)
     if(coast&&nearBank(xx,zz))y=bankTerrain(xx,zz,y)
@@ -163,14 +164,22 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
       b[m.count++]=k+1;b[m.count++]=k+points+1;b[m.count++]=k+points+2
     }
   }
-  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail,quay?22:artTile(c)?10:6)
+  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail,tube?18:quay?22:artTile(c)?10:6,tube?(x,z)=>cutTube(tube,x,z):null)
   // Skirts mask transitions between differently tessellated terrain rings.
   for(let j=0;j<4;j++)for(let i=0;i<points;i++){
     const u=x+(j%2?j===1?T:0:i*grid),v=z+(j%2?i*grid:j===2?T:0)
     const a=u+(j%2?0:grid),b=v+(j%2?grid:0)
+    // A vertical skirt at the cell line would hang across a through tunnel.
+    if(tube&&insideSeam(tube,(u+a)/2,(v+b)/2))continue
     m.reserve(4,6);m.indices(m.n)
     vertex(u,v);vertex(a,b);vertex(a,b,ground(a,b)-15);vertex(u,v,ground(u,v)-15)
   }
+  return {tube,spillway,coast,north,quay}
+}
+export function makeGround(c,local,level,m,water,trees,streets,index){
+  const {x,z}=c
+  const size=[1536,640,192,0][level]
+  const {tube,spillway,coast,north,quay}=terrainMesh(c,level,m)
   for(const s of c.s)if(s[0]===1||s[0]===13){
     const [kind,y,p,holes]=s
     const cy=kind===13?(teterevPool(p)?waterline():((x,z)=>ground(x,z)+.18)):y===-300?((x,z)=>ground(x,z)+.3):y/10
@@ -274,6 +283,20 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   if(coast){bankPaint(ctx,occ);memorialPaint(ctx,occ)}
   if(x===-16896&&z===0)stadiumPaint(ctx,occ)
   if(north)clearQuay(occ)
+  if(tube){
+    for(const u of [0,tube.L])dot(occ,...tube.point(u,0),tube.half+5,'#fff')
+    if(tube===roadTube){
+      stroke(occ,[...tube.point(-6,0),...tube.point(tube.L+6,0)],32,'#fff')
+      // The road mask has round caps which otherwise print on the hill.
+      ctx.save();ctx.translate(tube.x,tube.z);ctx.rotate(tube.a)
+      ctx.fillStyle='#000000'
+      for(const u of [0,tube.L-6.55])ctx.fillRect(u,-12.8,6.55,25.6)
+      // Merge the southern carriageway into the single exit lane.
+      ctx.translate(tube.L,0)
+      ctx.fillStyle=road;polygon(ctx,[0,1.63,0,9.19,10,8.54,29.2,5.12,29.2,1.28,10,1.46]);ctx.fill()
+      ctx.restore()
+    }
+  }
   if(artTile(c)){
     dot(occ,225.6,-1943,6.7,'#fff');dot(occ,227,-1925,5,'#fff')
     dot(ctx,227,-1925,4.66,'#d3ce65')

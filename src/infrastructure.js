@@ -75,7 +75,7 @@ function deck(g,w,level) {
   }
 }
 export function freePole(index,x,z,w=null){
-  return !index?.overlaps(x,z,.42,w,r=>r[0]<=4||r[0]===8||r[0]===7)&&!index?.house(x,z,.38)&&!index?.water(x,z)
+  return !roadMouth(x,z,9)&&!index?.overlaps(x,z,.42,w,r=>r[0]<=4||r[0]===8||r[0]===7)&&!index?.house(x,z,.38)&&!index?.water(x,z)
 }
 function track(g,w,level,index){
   const [k,width,flags,name,p,bi]=w,len=length(p)
@@ -114,7 +114,7 @@ function track(g,w,level,index){
       }
       if(line&&!span){
         const w=1.846,lifted=Math.max(h,py)>.045
-        const trackbed=lifted||!index?.overlaps(x,z,1.85,null,r=>r[5]<0&&r[0]<=5)
+        const trackbed=lifted||!index?.overlaps(x,z,1.85,null,r=>!r.tube&&r[5]<0&&r[0]<=5)
         if(trackbed){
           const A=(i-1)*len/n,B=i*len/n
           g.quad(prev.point(0,.032,-w),f.point(0,.032,-w),f.point(0,.032,w),prev.point(0,.032,w),0x847d72,BALLAST,UP,[A,-w,B,w])
@@ -159,12 +159,15 @@ function track(g,w,level,index){
     }
   }
 }
+import {roadMouth} from './tunnel-plan'
+import {tunnelMeshes} from './tunnels'
 import {bankFence} from './river-blocks'
 import {stadiumWall} from './stadium'
 import {lasva,promenade} from './boulevard'
 import {clubFence} from './zakam-plan'
 export function infrastructure(c,g,level,index) {
   railLandmarks(c,g,level)
+  tunnelMeshes(c,g,level)
   for(const w of c.w){
     const [k,width,flags,name,p,bi]=w
     if(flags&4)continue
@@ -202,6 +205,7 @@ export function infrastructure(c,g,level,index) {
         let old=null
         for(let d=0;d<l+5;d+=5){
           const [x,z]=along(p,Math.min(d,l),width*.5*t)
+          if(roadMouth(x,z,2.18)){old=null;continue}
           const cur=[x,ground(x,z)+.061,z]
           if(old){
             const blocked=u=>{

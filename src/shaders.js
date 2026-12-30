@@ -432,6 +432,25 @@ void main(){
       spec=.38;
     }
     ao=.74+.26*smoothstep(.0,1.6,tc.y);
+  }else if(kind==85){
+    emit=base*1.79;
+  }else if(kind==84){
+    vec2 b=vec2(dot(pos.xz,vec2(.834,.532))/.86,pos.y/.38);
+    b.x+=floor(b.y)*.5;
+    vec2 l=abs(fract(b)-.5);
+    float joint=max(smoothstep(.47,.497,l.x),smoothstep(.43,.487,l.y));
+    base*=.56+.32*hash(floor(b))+.61*gray(detail(3,uv*.42))-.227*joint;
+    emit=base*.074;
+  }else if(kind==83){
+    // Indoor pavement, warm bands of light beneath the ceiling fixtures.
+    vec2 q=pos.xz-vec2(-4192.72,-668.83);
+    float u=dot(q,vec2(-.491547,.870851));
+    float v=abs(dot(q,vec2(-.870851,-.491547)));
+    float r=length(vec2(mod(u+.68,6.31)-3.155,min(abs(v-2.85),abs(v-8.53))));
+    float pool=1.-smoothstep(.1,4.62,r);
+    base*=.76+.53*gray(detail(3,uv*.42));
+    emit=base*vec3(.947,.9,.812)*(.18+.38*pool);
+    spec=.08;
   }else if(kind==82){
     emit=base*(.135+.425*lampTime);spec=.116;
   }else if(kind==81){
@@ -581,7 +600,7 @@ void main(){
     float mask=texture(signMap,tc).a;if(mask<.32)discard;
     emit=base*(kind==53?.28+1.15*lampTime:.19*lampTime);
   }
-  if(kind!=8&&kind!=3&&kind!=79)base=mix(base,vec3(.89,.9,.95),snow*smoothstep(.48,.91,N.y));
+  if(kind!=8&&kind!=3&&kind!=79&&kind!=83&&kind!=85)base=mix(base,vec3(.89,.9,.95),snow*smoothstep(.48,.91,N.y));
   vec3 c=light(base,N,v,ao);
   if(metal+spec+coating>.001){
     vec3 R=reflect(V,N);
