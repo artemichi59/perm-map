@@ -1,3 +1,4 @@
+import {riverside,northGrade} from './north-bank-plan.js'
 import {stadiumProfile,stadiumTile,stadiumGrade} from './stadium-plan.js'
 import {nearBank,bankGrade,bankTile,riverFloor} from './kama-steps.js'
 import {schoolFront,nevskyTile} from './nevsky-plan.js'
@@ -64,6 +65,8 @@ export function cell(u,v){
   for(const b of c.b) {
     if(links.has(b[0]))b[1]=15
     if(b[0]===769554511){b[2]=1;b[3]=36;b[4]=1}
+    if(b[0]===169564274){b[1]=8;b[2]=1;b[3]=63;b[4]=0}
+    if(b[0]===111721981||b[0]===111721986){b[1]=8;b[4]=0}
     if(b[0]===1315057121||b[0]===1315057122){b[1]=8;b[4]=0}
     if(b[0]===144385848){b[1]=12;b[3]=177;b[7]='Аэрокосмический факультет ПНИПУ'}
     if(b[0]===148441148)b[3]=151
@@ -120,6 +123,7 @@ export function ground(x,z){
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   let y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
   if(x> -16781&&x< -16454&&z>47&&z<386)y=stadiumGrade(x,z,y)
+  if(riverside(x,z))return northGrade(x,z,y)
   if(nearBank(x,z))return riverFloor(x,z,bankGrade(x,z,y))
   if(x>5450&&x<6530&&z> -12858&&z< -12422)return tailwater(x,z,y)
   return x> -638&&x< -174&&z< -1657&&z> -1835?bank(x,z,y):y

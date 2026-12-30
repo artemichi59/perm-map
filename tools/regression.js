@@ -672,3 +672,41 @@ import {stadium,sportsCentre,stadiumWall} from '../src/stadium'
   }
   console.log('Checked memorial search, 1024 stair samples, both stadium gates, walls, pitches and hall')
 }
+
+import {bankBlocks} from '../src/river-blocks'
+import {northWalk} from '../src/north-bank'
+import {shoreLine,shoreStairs,upper,middle} from '../src/north-bank-plan'
+{
+  const tiles=nearby(...bankPoint(749,0),504),idx=new StreetIndex(tiles)
+  const cat=new Catalogue(city)
+  for(const number of ['52','54','66','68','68А']){
+    const result=cat.search('Кировоградская '+number,...bankPoint(913,-85))
+    assert.ok(result.some(p=>p.number===number&&p.pose&&bankBlocks[p.ref]),'Missing address '+number)
+  }
+  const bank=tiles.flatMap(c=>c.b.filter(b=>bankBlocks[b[0]]))
+  assert.equal(bank.length,8)
+  assert.deepEqual(bank.find(b=>b[0]===169564274).slice(1,3),[8,1])
+  for(const level of [0,1,2]){
+    const g=new MeshBuilder()
+    for(const b of bank)bankBlocks[b[0]](g,b,buildingData(b),level)
+    for(const c of tiles)northWalk(c,g,level)
+    const {v,i}=g.data()
+    assert.ok(v.every(Number.isFinite)&&i.every(j=>j<v.length/10))
+  }
+  for(const u of shoreStairs){
+    const p=explorer([...bankPoint(u,-16.43),2,0,0],'walk')
+    for(const [v,h] of [[10,middle],[20.5,low],[-16.14,upper]]){
+      travel(p,...bankPoint(u,v))
+      assert.ok(Math.abs(ground(p.x,p.z)-h)<.03)
+    }
+  }
+  for(let j=0;j<=2128;j++){
+    const u=456+j/4
+    for(const [v,h] of [[10.36,middle],[shoreLine(u)+1,low]]){
+      const [x,z]=bankPoint(u,v),y=idx.surface(x,z,h)
+      assert.ok(Math.abs(y-h)<.007&&!walkBlocked(idx,x,z,h),'Obstruction on promenade '+[u,v,y])
+    }
+    assert.ok(wallAt(idx,...bankPoint(u,shoreLine(u)+4.29),.265))
+  }
+  console.log('Eight riverside buildings, five address views, four complete stair walks and 4258 promenade samples passed')
+}

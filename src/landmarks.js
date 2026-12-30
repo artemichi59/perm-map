@@ -548,7 +548,9 @@ import {powerhouse} from './dam'
 import {mosqueBuildings} from './mosque'
 import {kuryaBuildings} from './kurya'
 import {sportsCentre,stadium} from './stadium'
+import {bankBlocks} from './river-blocks'
 const models={
+  ...bankBlocks,
   [-19483112]:sportsCentre,
   46888220:powerhouse,
   144385848:faculty,

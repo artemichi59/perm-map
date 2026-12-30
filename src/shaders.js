@@ -432,6 +432,13 @@ void main(){
       spec=.38;
     }
     ao=.74+.26*smoothstep(.0,1.6,tc.y);
+  }else if(kind==80){
+    // The raised promenade sits above the terrain's baked lamp map.
+    float l=length(vec2(mod(tc.x+14.,28.)-14.,tc.y));
+    float glow=1.-smoothstep(.3,12.4,l);
+    base*=.80+.39*gray(detail(5,uv*.285));
+    emit=base*vec3(.72,.767,.82)*lampTime*glow*glow;
+    spec=.22*wet;
   }else if(kind==79){
     emit=base*(1.52+.37*sin(17.*clock+seed));
   }else if(kind==78){

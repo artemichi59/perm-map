@@ -159,6 +159,7 @@ function track(g,w,level,index){
     }
   }
 }
+import {bankFence} from './river-blocks'
 import {stadiumWall} from './stadium'
 import {lasva,promenade} from './boulevard'
 import {clubFence} from './zakam-plan'
@@ -185,6 +186,7 @@ export function infrastructure(c,g,level,index) {
     if(level>=2)continue
     if(w.rise)overpass(g,w,level,index,lamp)
     const l=length(p)
+    if(k===9&&Math.abs(p[0]+15525.2)<.08&&Math.abs(p[1]+437.8)<.08){bankFence(g,p,level);continue}
     if(k===9&&w[6]>=16){fence(g,w,level);continue}
     if(k===15||neighborhood(w)){wires(g,w,level,index);continue}
     if(k===17){drawDivider(g,w,level);continue}

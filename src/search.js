@@ -22,6 +22,8 @@ function prepare(p){
   p.words=p.key+' '+p.extra
   return p
 }
+const riverViews={111721984:[-15812.68,-118.42,25,-.1611,-.005],1268065927:[-15738.1,-207.41,27,-.3433,.019],
+  111721985:[-15634.22,-287.84,27,-.6511,.065],111721983:[-15622.48,-324.06,27,-.0951,.054],1260564610:[-15439.76,-521.58,26,-1.4503,.13]}
 export class Catalogue {
   constructor(city){
     this.city=city
@@ -61,6 +63,7 @@ export class Catalogue {
       }
       const p=row(street+', '+number,x,z,'address',{street,number,ref:id,id:'b'+id,numberKey:foldNum(number)})
       if(id===144385848)p.pose=[-16760,-150,11,.793,-.07]
+      if(riverViews[id])p.pose=riverViews[id]
       const view=spot(siteByOSM[id])
       if(view&&Math.hypot(view.x-x,view.z-z)<97)p.pose=view.pose
       entry.rows.push(p);this.lookup.set(p.id,p)

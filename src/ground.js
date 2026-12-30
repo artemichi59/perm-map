@@ -1,4 +1,7 @@
 import {bankTile,bankTerrain,nearBank} from './kama-steps'
+import {patchGrid} from './terrain-detail'
+import {northTile,northTerrain,detailedStair} from './north-bank-plan'
+import {riverGreen,clearQuay} from './north-bank'
 import {stadiumPaint} from './stadium'
 import {memorialPaint,memorialGarden} from './memorial'
 import {bankPaint} from './kirov-bank'
@@ -135,11 +138,13 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   const size=[1536,640,192,0][level]
   const shore=z===-2048&&(x===-1024||x===-512)
   const spillway=z===-12800&&x>=5120&&x<=6144
-  const coast=bankTile(c)
-  const grid=coast&&level<2?4:spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
+  const coast=bankTile(c),north=northTile(c)
+  const grid=(coast||north)&&level<2?4:spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
-  const vertex=(xx,zz,y=ground(xx,zz))=>{
+  const detail=north&&level<2?detailedStair:null,patches=[]
+  const vertex=(xx,zz,y=ground(xx,zz),edge=false)=>{
+    if(!edge&&north&&level<2)y=northTerrain(xx,zz,y)
     if(coast&&nearBank(xx,zz))y=bankTerrain(xx,zz,y)
     const dx=ground(xx-9,zz)-ground(xx+9,zz),dz=ground(xx,zz-9)-ground(xx,zz+9)
     const r=Math.hypot(dx,dz,18)
@@ -149,11 +154,15 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
     const k=m.n
     vertex(x+i*grid,z+j*grid)
     if(i<points&&j<points){
+      if(detail&&detail(x+(i+.5)*grid,z+(j+.5)*grid)){
+        patches.push([x+i*grid,z+j*grid,k]);continue
+      }
       const b=m.i
       b[m.count++]=k;b[m.count++]=k+points+1;b[m.count++]=k+1
       b[m.count++]=k+1;b[m.count++]=k+points+1;b[m.count++]=k+points+2
     }
   }
+  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail)
   // Skirts mask transitions between differently tessellated terrain rings.
   for(let j=0;j<4;j++)for(let i=0;i<points;i++){
     const u=x+(j%2?j===1?T:0:i*grid),v=z+(j%2?i*grid:j===2?T:0)
@@ -263,6 +272,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   if(nevskyTile(c))squarePaint(ctx,occ,level)
   if(coast){bankPaint(ctx,occ);memorialPaint(ctx,occ)}
   if(x===-16896&&z===0)stadiumPaint(ctx,occ)
+  if(north)clearQuay(occ)
   forecourtPaint(ctx,occ,x,z,streets)
   // A compact occlusion layer supplies contact shadows even beyond the directional maps.
   ctx.globalCompositeOperation='destination-out'
@@ -319,6 +329,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   }
   const palette=[0x99a953,0x9da45a,0x8c9954,0x739049,0x809554,0x77934b,0x859447,0x819a65,0x939f5d]
   if(x===-16896&&z===0)memorialGarden(tree,level)
+  if(north)riverGreen(c,tree,index,level)
   const pinePal=[0x53805e,0x598064,0x638762,0x688663]
   // Mature lindens frame the three entrances. Keep sightlines along all
   // three paths, with smaller shrubs against the recessed wings.
