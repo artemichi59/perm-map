@@ -154,6 +154,8 @@ function orient(p){
   const w=q-n,d=b-o
   return {x,z,a:d>w?a+PI/2:a,w:Math.max(w,d),d:Math.min(w,d)}
 }
+import {deckPoint,deckY,span} from './kommunalny'
+import {deckLights} from './krasavinsky'
 import {eastCampus} from './campus-plan'
 import {campusCourt} from './campus'
 import {quayPoint,quayTile,artTile} from './river-port-plan'
@@ -166,6 +168,13 @@ export function town(c,g,local,level,index){
   function glow(x,z,r,h,t=0){
     pools.push([x,z,r,t])
     if(h)spots.push([x,ground(x,z)+h,z,t])
+  }
+  deckLights(c,spots)
+  if(c.x>=-1024&&c.x<0&&c.z>=-3072&&c.z<=-2048){
+    for(let u=12;u<span;u+=span/23)for(const t of [-5.69,5.69]){
+      const [x,z]=deckPoint(u,t)
+      if(x>=c.x&&x<c.x+512&&z>=c.z&&z<c.z+512)spots.push([x,deckY(u)+11.76,z,0])
+    }
   }
   if(c.x===-16384&&c.z===0)for(const s of [-1,1])for(const i of [20.38,55.67])glow(...bankPoint(s*i,-.237),15,7.45,1)
   if(quayTile(c))for(let i=-2;i<=2;i++)glow(...quayPoint(5*i,1.8),6.7,0,1)

@@ -432,6 +432,17 @@ void main(){
       spec=.38;
     }
     ao=.74+.26*smoothstep(.0,1.6,tc.y);
+  }else if(kind==86){
+    // Elevated streets sit above the terrain light mask. Coordinates are
+    // pole phase and signed distance to the lamp row, independent of LOD.
+    float paint=step(1.5,seed);
+    float paving=step(.5,seed)-paint;
+    float tex=seed<.5?gray(detail(1,uv*.14))/.35:gray(detail(3,uv*.54))/.46;
+    base*=mix(1.,clamp(tex,.47,1.53),.48-.27*paving-.33*paint);
+    float r=length(vec2((fract(tc.x+.5)-.5)*1.84,tc.y*.057));
+    float pool=1.-smoothstep(.08,1.22,r);
+    emit=base*vec3(.89,.924,1.)*lampTime*(.182+.813*pool+.195*paint)*(.98+.21*wet-.18*paving);
+    spec=.049+.38*wet;
   }else if(kind==85){
     emit=base*1.79;
   }else if(kind==84){
@@ -600,7 +611,7 @@ void main(){
     float mask=texture(signMap,tc).a;if(mask<.32)discard;
     emit=base*(kind==53?.28+1.15*lampTime:.19*lampTime);
   }
-  if(kind!=8&&kind!=3&&kind!=79&&kind!=83&&kind!=85)base=mix(base,vec3(.89,.9,.95),snow*smoothstep(.48,.91,N.y));
+  if(kind!=8&&kind!=3&&kind!=79&&kind!=83&&kind!=85&&(kind!=86||seed==1.))base=mix(base,vec3(.89,.9,.95),snow*smoothstep(.48,.91,N.y));
   vec3 c=light(base,N,v,ao);
   if(metal+spec+coating>.001){
     vec3 R=reflect(V,N);

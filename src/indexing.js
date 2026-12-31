@@ -1,3 +1,4 @@
+import {nearSpan,floor as krasavinskyFloor} from './krasavinsky'
 import {stadiumStep} from './stadium-plan'
 import {facultySteps} from './nevsky-plan'
 import {nearEntry,entryFloor} from './bravo-plan'
@@ -112,6 +113,10 @@ export class StreetIndex{
   surface(x,z,ref=null,bridge=true,walk=true){
     let y=ground(x,z)
     if(!bridge)return y
+    if(nearSpan(x,z)){
+      const deck=krasavinskyFloor(x,z,ref,walk)
+      if(deck!==null)return deck
+    }
     if(ref!==null&&ref<y-1.1){
       const t=tubeAt(x,z)
       if(t){

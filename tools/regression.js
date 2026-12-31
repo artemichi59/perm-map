@@ -912,3 +912,53 @@ import {pontoon} from '../src/pontoons'
   assert.equal(p.velocity,0)
   console.log('Checked',count,'river samples, three islets, both gangways and a boat approaching the landing')
 }
+
+import * as kras from '../src/krasavinsky'
+import {krasavinskyDeck} from '../src/krasavinsky-deck'
+{
+  const {point,lane,path,chain,size,grade,axis,guard}=kras
+  for(const level of [0,1,2,3]){
+    const m=new MeshBuilder()
+    krasavinskyDeck(m,[...point(size,-7),...point(0,-8)],level)
+    assert.ok(m.n>4000&&m.data().v.every(Number.isFinite))
+    assert.ok(m.count/3<[125000,56000,11000,11000][level])
+  }
+  const grid=new LocalGrid()
+  // Traverse both raised paths and all six lanes in their traffic direction.
+  for(const t of [-1,1])for(const l of [-3.7,0,3.7,'walk']){
+    const walk=l==='walk',start=t<0?size+10:-10,dt=1/30
+    const spot=d=>point(d,t*(walk?path(d,t):lane(d)+l))
+    const [x,z]=spot(start),a=axis+t*Math.PI/2
+    const p=explorer([x,z,19,a,0],walk?'walk':'drive')
+    p.x=x;p.z=z;p.y=ground(x,z);p.yaw=a
+    for(let j=0;j<15000;j++){
+      const d=chain(p.x,p.z)
+      if(t<0?d< -9:d>size+9)break
+      const [u,v]=spot(d+t*7)
+      p.yaw=Math.atan2(u-p.x,p.z-v)
+      const y=p.y
+      p.update(dt,j*dt,{f:1,l:0,up:0,down:0,fast:true})
+      assert.ok(Math.abs(y-p.y)<.11)
+    }
+    assert.ok(t<0?chain(p.x,p.z)< -9:chain(p.x,p.z)>size+9)
+  }
+  for(let d=1;d<size;d+=1.91)for(const dir of [-1,1]){
+    for(const v of [-1.42,1.38]){
+      const [x,z]=point(d,dir*(path(d,dir)+v))
+      assert.ok(guard(x,grade(d),z,.25)&&!guard(x,ground(x,z)-3,z,.25))
+    }
+  }
+  for(const [x,z,X,Z] of [[-10476.1,-1515.4,-10531.9,-1504.5],[-10392,-3043.8,-10304.9,-3064.7]]){
+    for(let i=0;i<300;i++){
+      const u=x+(X-x)*i/300,v=z+(Z-z)*i/300,y=ground(u,v),idx=grid.get(u,v)
+      assert.ok(grade(chain(u,v))-2.17-y>5.9)
+      assert.ok(!wallAt(idx,u,v,1)&&idx.surface(u,v,y,true,false)<y+.03)
+    }
+  }
+  for(const d of kras.piers.slice(7,14)){
+    assert.equal(waterAt(...point(d)),null)
+    const [x,z]=point(d+44)
+    assert.ok(waterAt(x,z)===0&&!wallAt(grid.get(x,z),x,z,1))
+  }
+  console.log('Krasavinsky bridge: six drives, two sidewalk walks, both local roads, river piers and railings checked')
+}

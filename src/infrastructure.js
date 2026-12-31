@@ -1,5 +1,7 @@
 import {overpass} from './flyovers'
 import {shortSpan,railPortal} from './underpass'
+import {krasavinskyDeck} from './krasavinsky-deck'
+import {crossing} from './krasavinsky'
 import {kamaDeck} from './kama-road'
 import {riverDeck} from './kommunalny'
 import {crest} from './pools'
@@ -183,7 +185,9 @@ export function infrastructure(c,g,level,index) {
       }
       if(bridges[bi].rise)overpass(g,w,level,index,lamp)
       else if(id===shortSpan)railPortal(g,w,level)
-      else if(riverDeck(id)){
+      else if(crossing(id)){
+        if(id===24963560)krasavinskyDeck(g,p,level)
+      }else if(riverDeck(id)){
         if(id===167488546)kamaDeck(g,p,level)
       }else if(!atUniversity(id)&&!onKama(id))deck(g,w,level)
       if(k===7||k===8)track(g,w,level,index)

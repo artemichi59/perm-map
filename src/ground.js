@@ -4,6 +4,7 @@ import {shorePatch,riversidePlants,silt} from './mulyanka'
 import {bankTile,bankTerrain,nearBank} from './kama-steps'
 import {eastCampus,campusTile,campusTreeConflict} from './campus-plan'
 import {campusPaving,campusTrees} from './campus'
+import {bankCell,refine} from './krasavinsky'
 import {patchGrid} from './terrain-detail'
 import {tubeTile,refineTube,cutTube,roadTube,insideSeam} from './tunnel-plan'
 import {quayTile,quayDetail,artTile,pavilionDetail} from './river-port-plan'
@@ -150,7 +151,7 @@ export function terrainMesh(c,level,m){
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
   const tube=level<2?tubeTile(c):null
-  const detail=tube?(x,z)=>refineTube(tube,x,z):north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:delta?shorePatch:null,patches=[]
+  const detail=tube?(x,z)=>refineTube(tube,x,z):north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:delta?shorePatch:bankCell(c)&&level<2?refine:null,patches=[]
   const vertex=(xx,zz,y=ground(xx,zz),edge=false)=>{
     if(!edge&&north&&level<2)y=northTerrain(xx,zz,y)
     if(coast&&nearBank(xx,zz))y=bankTerrain(xx,zz,y)

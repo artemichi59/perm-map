@@ -1,3 +1,4 @@
+import {guard,footing} from './krasavinsky'
 import {safetyRail,riverPier} from './kommunalny'
 import {pierBlocked} from './rail-crossing'
 import {sizes,widths} from './vehicles'
@@ -73,7 +74,7 @@ import {entryBlocked} from './bravo-plan'
 import {clubGate} from './zakam-plan'
 export function wallAt(idx,x,z,r){
   if(clubGate(x,z,r))return false
-  return campusBarrier(x,z,r)||artworkWall(x,z,r)||riverWall(x,z,r)||grandstand(x,z,r)||bankBarrier(x,z,r)||squareObstacle(x,z,r)||pierBlocked(x,z,r)||riverPier(x,z,r)||idx.at(x,z,r+.37,'walls',s=>{
+  return campusBarrier(x,z,r)||artworkWall(x,z,r)||riverWall(x,z,r)||grandstand(x,z,r)||bankBarrier(x,z,r)||squareObstacle(x,z,r)||pierBlocked(x,z,r)||footing(x,z,r)||riverPier(x,z,r)||idx.at(x,z,r+.37,'walls',s=>{
     const gap=s.w[0]===17?.39:s.w[0]===9?.067:.155
     return foot(x,z,s.x,s.z,s.X,s.Z)[2]<r+gap
   })
@@ -84,7 +85,7 @@ export function drivingBlocked(idx,b){
   const n=Math.max(2,Math.ceil((h-.41)*2/(w*1.14)))
   for(let i=0;i<=n;i++){
     const k=(h-.47)*(2*i/n-1),u=x+C*k,v=z+S*k
-    if(tunnelBarrier(u,y,v,w)||safetyRail(u,y,v,w)||y-ground(u,v)<1.97&&(wallAt(idx,u,v,w)||passageBlocked(u,v,y,w)||idx.water(u,v)&&idx.surface(u,v,y)<ground(u,v)+.12))return true
+    if(tunnelBarrier(u,y,v,w)||guard(u,y,v,w)||safetyRail(u,y,v,w)||y-ground(u,v)<1.97&&(wallAt(idx,u,v,w)||passageBlocked(u,v,y,w)||idx.water(u,v)&&idx.surface(u,v,y)<ground(u,v)+.12))return true
     if(entryBlocked(u,v,w,true)||idx.house(u,v,w))return true
   }
   // Corners eliminate diagonal leaks at fences and building edges.
@@ -98,5 +99,5 @@ export function drivingBlocked(idx,b){
 export function roadSurface(idx,x,z,y){return idx.surface(x,z,y,true,false)}
 export function walkBlocked(idx,x,z,y,r=.255){
   const low=y<ground(x,z)+1.18
-  return mooring(x,z,r)||tunnelBarrier(x,y,z,r)||entryBlocked(x,z,r)||safetyRail(x,y,z,r)||idx.house(x,z,r)||low&&(wallAt(idx,x,z,r)||passageBlocked(x,z,y,r)||idx.water(x,z))
+  return mooring(x,z,r)||tunnelBarrier(x,y,z,r)||entryBlocked(x,z,r)||guard(x,y,z,r)||safetyRail(x,y,z,r)||idx.house(x,z,r)||low&&(wallAt(idx,x,z,r)||passageBlocked(x,z,y,r)||idx.water(x,z))
 }

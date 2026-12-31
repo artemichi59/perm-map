@@ -1,3 +1,4 @@
+import {crossing,chain,grade,bankZone,ramp,footing,bankFence} from './krasavinsky.js'
 import {landingFloor,landingBank,landingLane,nearPier} from './landing.js'
 import {floodplain,backwater} from './mulyanka-plan.js'
 import {nearRiver,bankLevel} from './mulyanka.js'
@@ -110,6 +111,7 @@ export function cell(u,v){
   }
   if(u===-9&&v===-2||(u===1||u===2)&&v===-5)c.w=c.w.filter(w=>!portalFence(w))
   if(u===-12&&v===0)landingLane(c)
+  if(u===-21&&v<=-3&&v>=-7)c.w=c.w.filter(bankFence)
   if(campusTile(c))campusAccess(c)
   if(bankTile(c))c.w=c.w.filter(w=>w[0]!==10||Math.hypot(w[4][0]+16352,w[4][1]-299)>73)
   if(nevskyTile(c))schoolFront(c)
@@ -135,6 +137,7 @@ export function ground(x,z){
   const u=clamp((x-X0)/16,0,3583.99999),v=clamp((z-Z0)/16,0,2623.99999)
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   let y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  if(bankZone(x,z))return ramp(x,z,y)
   if(nearRiver(x,z)){
     const h=bankLevel(x,z,y)
     return nearPier(x,z)?landingBank(x,z,h):h
@@ -166,7 +169,7 @@ export function inArea(p,h,x,z){
   return contains(p,x,z)&&(!h||!h.some(ring=>contains(ring,x,z)))
 }
 export function waterAt(x,z) {
-  if(landingFloor(x,z)!==null)return null
+  if(footing(x,z,0)||landingFloor(x,z)!==null)return null
   const c=cell(Math.floor(x/T),Math.floor(z/T))
   if(c)for(const s of c.s)if(s[0]===1 && inArea(s[2],s[3],x,z))return waterLevel(s,x,z)
   return null
@@ -247,6 +250,7 @@ export function bridgeY(j,x,z) {
   if(!b)return ground(x,z)
   if(crest(b[5]))return crest(b[5])
   if(b.rise)return heightAlong(b.rise,chainage(b.line,x,z))
+  if(crossing(b[5]))return grade(chain(x,z))+(b[0]===5?.192:0)
   if(riverDeck(b[5]))return deckY(station(x,z))+(b[0]===5?.213:0)
   if(b[0]===7&&(b[5]===26478036||b[5]===167494000||b[5]===25482017||b[5]===188505942))return railBed(x,z)
   if(!b.profile){

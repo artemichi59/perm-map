@@ -1,5 +1,5 @@
 import {axis,deckPoint,deckY,station,supports,span} from './kommunalny'
-import {STONE,METAL,ASPHALT,WHITE,LIGHT,UP} from './mesh'
+import {STONE,METAL,DECK,WALKWAY,STRIPE,LIGHT,UP} from './mesh'
 import {ground} from './geo'
 
 const post=0x353d43,steel=0xa8acac,concrete=0xbbb7ad,pale=0xe2e0d3
@@ -54,12 +54,14 @@ export function kamaDeck(g,p,level){
   let last=section(g,start),h=depth(start)
   for(let i=1;i<=count;i++){
     const d=start+(end-start)*i/count,f=section(g,d),z=depth(d)
-    const strip=(x,y,X,Y,c,m,n)=>g.quad(last.point(0,y,x),f.point(0,y,x),f.point(0,Y,X),last.point(0,Y,X),c,m,n)
-    strip(-7.76,0,7.76,0,0x696966,ASPHALT,UP)
+    const strip=(x,y,X,Y,c,m,n)=>g.quad(last.point(0,y,x),f.point(0,y,x),f.point(0,Y,X),last.point(0,Y,X),c,m,n,m===STRIPE?[(d-(end-start)/count-12)*23/span,Math.abs(x)-5.69,(d-12)*23/span,Math.abs(X)-5.69]:null)
+    const lit=(x,X,y,c,m)=>g.quad(last.point(0,y,x),f.point(0,y,x),f.point(0,y,X),last.point(0,y,X),c,m,UP,
+      [(d-(end-start)/count-12)*23/span,Math.abs(x)-5.69,(d-12)*23/span,Math.abs(X)-5.69])
     strip(-10.58,-.55,10.58,-.55,0xb6b3aa,STONE,[0,-1,0])
     for(const t of [-1,1]){
       const pad=(x,y,X,Y,c,m=STONE,n)=>strip(x*t,y,X*t,Y,c,m,n)
-      pad(7.54,.213,10.58,.213,0xa6a29a,STONE,UP)
+      lit(0,7.76*t,0,0x696966,DECK)
+      lit(7.54*t,10.58*t,.213,0xa6a29a,WALKWAY)
       pad(7.54,-.57,7.54,.213,concrete)
       pad(10.58,-.568,10.58,.23,pale)
       pad(10.58,-.48,10.65,-.29,0x85847d)
@@ -69,8 +71,8 @@ export function kamaDeck(g,p,level){
       }
       g.quad(last.point(0,-h,0),f.point(0,-z,0),f.point(0,-z,t*8.84),last.point(0,-h,t*8.84),0x7c7b77,STONE,[0,-1,0])
       if(level<2){
-        pad(.076,.028,.213,.028,pale,WHITE,UP)
-        pad(7.26,.027,7.39,.027,0xd4b765,WHITE,UP)
+        pad(.076,.028,.213,.028,pale,STRIPE,UP)
+        pad(7.26,.027,7.39,.027,0xd4b765,STRIPE,UP)
         // W-beam next to traffic and a separate black parapet on the river.
         for(const [a,b,c,e] of [[7.84,.46,7.72,.538],[7.72,.538,7.82,.667],[7.82,.667,7.72,.76],[7.72,.76,7.82,.836]]){
           pad(a,b,c,e,steel,METAL)
@@ -93,7 +95,13 @@ export function kamaDeck(g,p,level){
   const every=(pitch,phase,fn)=>{
     for(let i=Math.ceil((start-phase)/pitch);i*pitch+phase<end;i++)fn(section(g,i*pitch+phase),i)
   }
-  every(10,5,f=>{for(let t of [-1,1])f.plane(0,.029,t*3.68,3.35,.142,0xeee8d9,WHITE)})
+  every(10,5,(f,i)=>{
+    const u=10*i+5,a=section(g,u-1.675),b=section(g,u+1.675)
+    for(const t of [-3.68,3.68]){
+      g.quad(a.point(0,.029,t-.071),b.point(0,.029,t-.071),b.point(0,.029,t+.071),a.point(0,.029,t+.071),
+        0xeee8d9,STRIPE,UP,[(u-13.675)*23/span,-2,(u-10.325)*23/span,-2])
+    }
+  })
   every(span/23,12,f=>{for(let t of [-1,1])swan(f,t)})
   every(2.48,0,(f,i)=>{
     for(const t of [-1,1]){
