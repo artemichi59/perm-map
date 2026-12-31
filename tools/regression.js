@@ -809,3 +809,59 @@ import {kamaArt} from '../src/kama-art'
   }
   console.log('Checked both readings of the sculpture, quay access, shore elevation and searches from the bridge')
 }
+import {gates as campusGates,campusPoint,portico as universityFront,entrance12,columns as campusColumns,crest as monumentSite} from '../src/campus-plan'
+{
+  const idx=new LocalGrid().get(...monumentSite)
+  assert.ok(wallAt(idx,...monumentSite,.27))
+  assert.ok(wallAt(idx,...campusPoint(universityFront,campusColumns[2],2.715),.27))
+  let routes=0
+  for(const a of [...Object.values(campusGates),[...entrance12,56,16.228,[0],4.07],
+    [-2517.58,-907.59,-.216,58,3.2,[-1.5],3],
+    [-2340.7,-813,1.348,19,5.9,[0],3],
+    [-2579.9,-809.4,-.205,5,2,[0],4]]){
+    const grid=new LocalGrid().get(a[0],a[1])
+    const d=a[4]*.5+1.62
+    for(const u of a[5]){
+      for(let i=-d;i<d;i+=.075){
+        const point=campusPoint(a,u,i)
+        assert.ok(!grid.house(...point,.27)&&!wallAt(grid,...point,.27),'Walkable campus passage '+point)
+      }
+      for(const sign of [1,-1]){
+        const p=explorer([...campusPoint(a,u,d*sign),2,0,0],'walk')
+        travel(p,...campusPoint(a,u,-d*sign))
+        routes++
+      }
+    }
+  }
+  const gate=campusGates[48992856]
+  assert.ok(idx.house(gate[0],gate[1],.23))
+  const p=explorer([...campusPoint(gate,1.61,4.4),2,0,0],'walk')
+  travel(p,...campusPoint(universityFront,2.31,26.6))
+  travel(p,...campusPoint(universityFront,0,4.31))
+  console.log('University entrances:',routes,'walks plus east gate to portico')
+}
+import {campusModels} from '../src/campus'
+{
+  const catalog=new Catalogue(city)
+  assert.equal(catalog.search('ПГУ корпус 5')[0].ref,624088021)
+  assert.equal(catalog.search('Сперанский')[0].title,'М. М. Сперанскому')
+  const buildings=new LocalGrid().get(-2522,-909).structures.filter(b=>campusModels[b[0]])
+  assert.equal(buildings.length,Object.keys(campusModels).length)
+  for(let level=0;level<3;level++){
+    const g=new MeshBuilder()
+    for(const b of buildings)campusModels[b[0]](g,b,buildingData(b),level)
+    const {v,i}=g.data()
+    assert.ok(v.every(Number.isFinite)&&i.every(j=>j<v.length/10))
+  }
+  const g=new MeshBuilder(),f=g.frame(2,0,3,Math.PI/2)
+  f.lathe(0,0,0,[[0,3],[1,3]],0,0,8,.333333)
+  f.sphere(0,0,0,3,2,1,0,0,12,8)
+  const {v}=g.data()
+  let maxZ=0
+  for(let j=0;j<v.length;j+=10){
+    assert.ok(Math.abs(v[j]-2)<=1.001)
+    maxZ=Math.max(maxZ,v[j+2])
+    assert.ok(Math.abs(Math.hypot(v[j+3],v[j+4],v[j+5])-1)<.001)
+  }
+  assert.ok(maxZ>5.99)
+}

@@ -42,6 +42,8 @@ export class Catalogue {
       const spatial=key+':'+Math.round(x/175)+':'+Math.round(z/175)
       if(named.has(spatial))continue
       const p=prepare(row(title,x,z,type===9?'street':'other',{type,id:'o'+this.others.length,ref:id}))
+      if(title==='М. М. Сперанскому'){p.aliases='Михаил Сперанский бюст ПГНИУ';p.pose=[-2282.04,-981.09,2.416,-1.758,-.043];prepare(p)}
+      if(id===624088021){p.aliases='ПГНИУ ПГУ корпус 5 Дзержинского 2';p.pose=[-2274.66,-983.3,4.561,-1.777,.044];prepare(p)}
       if(title==='Катюша'&&x===-16514){p.aliases='Тыл фронту мемориал Вечный огонь обелиск';p.pose=[-16518.01,319.65,4.95,2.5718,-.097];prepare(p)}
       if(id===-19483111){p.aliases='Прикамье стадион Закамск спортивный комплекс';p.pose=[-16584.26,341.8,58,-.0745,-.396];prepare(p)}
       if(id===144385850){p.aliases='Фонтан Тетерев';p.pose=[-16785,-112,4.5,.81,-.077];prepare(p)}

@@ -1,4 +1,6 @@
 import {bankTile,bankTerrain,nearBank} from './kama-steps'
+import {eastCampus,campusTile,campusTreeConflict} from './campus-plan'
+import {campusPaving,campusTrees} from './campus'
 import {patchGrid} from './terrain-detail'
 import {tubeTile,refineTube,cutTube,roadTube,insideSeam} from './tunnel-plan'
 import {quayTile,quayDetail,artTile,pavilionDetail} from './river-port-plan'
@@ -282,6 +284,8 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   if(nevskyTile(c))squarePaint(ctx,occ,level)
   if(coast){bankPaint(ctx,occ);memorialPaint(ctx,occ)}
   if(x===-16896&&z===0)stadiumPaint(ctx,occ)
+  const campus=campusTile(c)
+  if(campus)campusPaving(ctx,occ)
   if(north)clearQuay(occ)
   if(tube){
     for(const u of [0,tube.L])dot(occ,...tube.point(u,0),tube.half+5,'#fff')
@@ -330,6 +334,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   const blocks=occ.getImageData(0,0,testSize,testSize).data
   const canGrow=(u,v)=>blocks[4*(Math.floor((u-x)*.5)+Math.floor((v-z)*.5)*testSize)+3]<68
   function tree(X,Z,k,h,w,col,phase,shadow=true){
+    if(campus&&campusTreeConflict(X,Z,w*.45))return
     if(X< -16820&&X> -17030&&Z>180&&Z<520){
       const [u,v]=localEstate(X,Z)
       if(Math.abs(u-206.4)<12.6&&v> -73.5&&v< -43)return
@@ -357,6 +362,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   }
   const palette=[0x99a953,0x9da45a,0x8c9954,0x739049,0x809554,0x77934b,0x859447,0x819a65,0x939f5d]
   if(x===-16896&&z===0)memorialGarden(tree,level)
+  if(eastCampus(c))campusTrees(tree)
   if(north)riverGreen(c,tree,index,level)
   const pinePal=[0x53805e,0x598064,0x638762,0x688663]
   // Mature lindens frame the three entrances. Keep sightlines along all

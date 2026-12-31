@@ -96,16 +96,23 @@ export class MeshBuilder{
   cylinder(x,y,z,r,h,c,m=0,segments=10,top=r,cap=true){
     this.lathe(x,y,z,cap?[[0,r],[h,top],[h,0]]:[[0,r],[h,top]],c,m,segments)
   }
-  lathe(x,y,z,profile,c,m=0,segments=14,ratio=1){
-    const data=[]
-    for(let i=0;i<=segments;i++)data.push([Math.cos(i*TAU/segments),Math.sin(i*TAU/segments)])
+  lathe(x,y,z,profile,c,m=0,segments=14,ratio=1,frame=null){
+    // Rotate ellipses in their parent's axes. The inverse scale belongs on
+    // the surface normal, otherwise the highlight follows the long axis.
+    const data=[],C=frame?frame.C:1,S=frame?frame.S:0
+    for(let i=0;i<=segments;i++){
+      const a=Math.cos(i*TAU/segments),b=Math.sin(i*TAU/segments)
+      if(ratio===1)data.push([a,b])
+      else data.push([a*C-b*ratio*S,a*S+b*ratio*C,a*C-b/ratio*S,a*S+b/ratio*C])
+    }
     this.reserve((segments+1)*2*profile.length,segments*6*profile.length)
     for(let j=1;j<profile.length;j++){
       const [v0,r0]=profile[j-1], [v1,r1]=profile[j],ny=r0-r1,ns=v1-v0,l=Math.hypot(ny,ns)||1
       for(let i=0;i<=segments;i++){
-        const [a,b]=data[i],k=this.n
-        this.vertex(x+a*r0,y+v0,z+b*ratio*r0,a*ns/l,ny/l,b*ns/l,i/segments,0,c,m)
-        this.vertex(x+a*r1,y+v1,z+b*ratio*r1,a*ns/l,ny/l,b*ns/l,i/segments,1,c,m)
+        const [a,b,nx=a,nz=b]=data[i],k=this.n
+        const len=ratio===1?l:Math.hypot(nx*ns,ny,nz*ns)||1
+        this.vertex(x+a*r0,y+v0,z+b*r0,nx*ns/len,ny/len,nz*ns/len,i/segments,0,c,m)
+        this.vertex(x+a*r1,y+v1,z+b*r1,nx*ns/len,ny/len,nz*ns/len,i/segments,1,c,m)
         if(i<segments){
           const ind=this.i
           ind[this.count++]=k;ind[this.count++]=k+1;ind[this.count++]=k+3
@@ -114,13 +121,13 @@ export class MeshBuilder{
       }
     }
   }
-  sphere(x,y,z,rx,ry,rz,c,m=0,n=9,k=6){
+  sphere(x,y,z,rx,ry,rz,c,m=0,n=9,k=6,frame=null){
     const p=[]
     for(let j=0;j<=k;j++){
       const a=Math.PI*j/k
       p.push([-ry*Math.cos(a),rx*Math.sin(a)])
     }
-    this.lathe(x,y,z,p,c,m,n,rz/rx)
+    this.lathe(x,y,z,p,c,m,n,rz/rx,frame)
   }
   beam(p,q,r,c,m=0,n=5,r2=r) {
     const dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1
@@ -157,8 +164,8 @@ export class Frame{
     this.g.quad(this.point(x-w/2,y,z+d/2),this.point(x+w/2,y,z+d/2),this.point(x+w/2,y,z-d/2),this.point(x-w/2,y,z-d/2),c,m,UP,uv)
   }
   cylinder(x,y,z,...args){this.g.cylinder(...this.point(x,y,z),...args)}
-  lathe(x,y,z,...args){this.g.lathe(...this.point(x,y,z),...args)}
-  sphere(x,y,z,...args){this.g.sphere(...this.point(x,y,z),...args)}
+  lathe(x,y,z,p,c,m,n,ratio){this.g.lathe(...this.point(x,y,z),p,c,m,n,ratio,this)}
+  sphere(x,y,z,rx,ry,rz,c,m,n,k){this.g.sphere(...this.point(x,y,z),rx,ry,rz,c,m,n,k,this)}
   beam(p,q,...args){this.g.beam(this.point(...p),this.point(...q),...args)}
   tri(p,q,r,...args){this.g.tri(this.point(...p),this.point(...q),this.point(...r),...args)}
   quad(p,q,r,s,...args){this.g.quad(this.point(...p),this.point(...q),this.point(...r),this.point(...s),...args)}

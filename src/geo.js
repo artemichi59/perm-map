@@ -1,3 +1,4 @@
+import {campusTile,campusGrade,campusBuilding,campusWay,campusAccess} from './campus-plan.js'
 import {tubeAt,tunnelWay,tunnelGrade,nearRailTube,underground,railTube,portalFence} from './tunnel-plan.js'
 import {quayGrade,artGrade} from './river-port-plan.js'
 import {riverside,northGrade} from './north-bank-plan.js'
@@ -82,6 +83,7 @@ export function cell(u,v){
     if(b[0]===26381561)b[3]=202
     if(b[0]===81081083)b[3]=142
     b[5]=b[5].map(x=>x*.1)
+    if(campusTile(c))campusBuilding(b)
     if(b[6])b[6]=b[6].map(h=>h.map(x=>x*.1))
   }
   for(const s of c.s){
@@ -91,6 +93,7 @@ export function cell(u,v){
   for(const w of c.w) {
     assignProfile(w)
     w[1]*=.1;w[4]=w[4].map(x=>x*.1)
+    if(campusTile(c))campusWay(w)
     if(w[2]&4||u===-9&&(v===-2||v===-1)||(u===1||u===2)&&v===-5)tunnelWay(w)
     if(w[5]>=0&&bridges[w[5]][5]===492372144){
       for(let j=0;j<w[4].length;j+=2)w[4][j+1]=-12711.3-(w[4][j]-5641.4)*32.5/386.6
@@ -102,6 +105,7 @@ export function cell(u,v){
     }
   }
   if(u===-9&&v===-2||(u===1||u===2)&&v===-5)c.w=c.w.filter(w=>!portalFence(w))
+  if(campusTile(c))campusAccess(c)
   if(bankTile(c))c.w=c.w.filter(w=>w[0]!==10||Math.hypot(w[4][0]+16352,w[4][1]-299)>73)
   if(nevskyTile(c))schoolFront(c)
   if(stadiumTile(c))stadiumProfile(c)
@@ -126,6 +130,7 @@ export function ground(x,z){
   const u=clamp((x-X0)/16,0,3583.99999),v=clamp((z-Z0)/16,0,2623.99999)
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   let y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  if(x> -2343&&x< -2282&&z> -1022&&z< -931)return campusGrade(x,z,y)
   const tube=tubeAt(x,z)
   if(tube)return tunnelGrade(tube,x,z,y)
   if(x> -16781&&x< -16454&&z>47&&z<386)y=stadiumGrade(x,z,y)

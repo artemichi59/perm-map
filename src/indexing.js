@@ -2,6 +2,7 @@ import {stadiumStep} from './stadium-plan'
 import {facultySteps} from './nevsky-plan'
 import {nearEntry,entryFloor} from './bravo-plan'
 import {openCanopy,stationsAt} from './forecourts'
+import {campusOpening} from './campus-plan'
 import {portalID,throughPortal} from './zakam-plan'
 import {parkFences} from './park-layout'
 import {plazaGround,civicArea} from './precincts'
@@ -76,6 +77,7 @@ export class StreetIndex{
       if(b===skip)return false
       const a=b.box
       if(x<a[0]-r||x>a[2]+r||z<a[1]-r||z>a[3]+r)return false
+      if(x< -2245&&x> -2761&&z< -785&&z> -1045&&campusOpening(b[0],x,z,r,y))return false
       if(b[0]===portalID&&(y===null||y<21.29)&&throughPortal(x,z,r))return false
       if(inArea(b[5],b[6],x,z))return true
       if(!r)return false

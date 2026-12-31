@@ -154,6 +154,8 @@ function orient(p){
   const w=q-n,d=b-o
   return {x,z,a:d>w?a+PI/2:a,w:Math.max(w,d),d:Math.min(w,d)}
 }
+import {eastCampus} from './campus-plan'
+import {campusCourt} from './campus'
 import {quayPoint,quayTile,artTile} from './river-port-plan'
 import {stadiumSport,stadiumTile} from './stadium-plan'
 export function town(c,g,local,level,index){
@@ -170,6 +172,7 @@ export function town(c,g,local,level,index){
   if(artTile(c)){
     glow(225.6,-1944,8,0,1);glow(227,-1925,9.3,3.62)
   }
+  if(eastCampus(c)&&level<2)campusCourt(g,level,bench,glow)
   if(northTile(c))northWalk(c,g,level,bench,glow)
   const square=nevskyTile(c)
   if(square)nevskySquare(c,g,level,glow,bench,bin,play,active,flowers)
@@ -246,7 +249,7 @@ export function town(c,g,local,level,index){
     }else if(k===11&&full)g.cylinder(x,y-.17,z,.078,.886,0x374349,METAL,7)
     else if(k===14){active.push([3,x,z,0,5,5]);glow(x,z,9,0,2)}
     else if(k===15)g.cylinder(x,y-.13,z,.047,6.78,silver,METAL,6)
-    else if(k===9&&![Math.hypot(x-575,z+1085),Math.hypot(x-435,z+1160),Math.hypot(x-1221,z+2354),Math.hypot(x-225.6,z+1943),Math.hypot(x+16514,z-345),Math.hypot(x+16536.9,z-331.7)].some(d=>d<5)){
+    else if(k===9&&![Math.hypot(x+2289.8,z+979.6),Math.hypot(x-575,z+1085),Math.hypot(x-435,z+1160),Math.hypot(x-1221,z+2354),Math.hypot(x-225.6,z+1943),Math.hypot(x+16514,z-345),Math.hypot(x+16536.9,z-331.7)].some(d=>d<5)){
       const t=g.frame(x,y,z,nearbyYaw(index,x,z))
       if(name&&/войн|павш|погиб|слав|памят/i.test(name)){
         t.box(0,.256,0,3.5,.76,2.6,0x8d8177,STONE)
@@ -288,7 +291,7 @@ export function town(c,g,local,level,index){
   }
   // Fill missing asphalt drives to apartment entrances when the nearest service road is clear.
   for(const b of c.b){
-    if(stationBuilding(b[0])||[144385848,93418036,93417884,93418032,93418034].includes(b[0]))continue
+    if(stationBuilding(b[0])||[624088021,46462393,144385848,93418036,93417884,93418032,93418034].includes(b[0]))continue
     const t=buildingData(b)
     if(![2,3,4,6,7,9,12,14].includes(t.k)||t.w<15)continue
     const {x,z,a,w,d,id}=t
