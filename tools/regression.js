@@ -965,3 +965,71 @@ import {krasavinskyDeck} from '../src/krasavinsky-deck'
 
 import {checkDecks} from './check-decks'
 checkDecks(city,explorer,travel)
+
+import {lane as forkLane} from '../src/roads'
+import {medianNose} from '../src/forks'
+{
+  const junctions=[[-10219.8,-4924.2],[-12882.6,-3477],[-12577.3,-3669.8],[8046.1,-12581.3]]
+  for(const [x,z] of junctions){
+   const t=new RoadTraffic(),idx=new StreetIndex(nearby(x,z,460))
+   t.init(x,z,0,0)
+   const legs=t.graph.edges.filter(e=>Math.hypot(e.b.x-x,e.b.z-z)<4.2)
+   assert.equal(legs.length,2)
+   if(x===-10219.8){
+    const start=t.graph.edges.find(e=>e.w.splitStart&&e.a.joint)
+    const sign=medianNose(start.w,idx)
+    assert.ok(sign&&!idx.overlaps(sign.x,sign.z,.69))
+   }
+   for(const e of legs)for(const num of [.1,.9]){
+    const d=Math.min(6,e.l-.3)
+    t.cars=[];t.density=.001
+    const car=t.spawn(e,e.l-d,1)
+    car.num=num;car.off=car.offGoal=forkLane(e.w,num)
+    car.x=e.a.x+e.C*car.j-e.S*car.off;car.z=e.a.z+e.S*car.j+e.C*car.off
+    t.cars=[car]
+    let max=0,min=1000
+    for(let j=0;j<54;j++){
+      const a=car.x,b=car.z
+      t.update(x,z,j/30,1/30,.001,null,idx)
+      max=Math.max(max,Math.abs((car.x-a)*car.S-(car.z-b)*car.C))
+      min=Math.min(min,car.v)
+    }
+    assert.ok(car.distance>18&&min>10&&max<.02,'four-lane transition at '+x)
+   }
+  }
+  console.log('All sixteen highway fork transitions maintain lane position and speed')
+}
+
+import {circuits,overview,circuitKind} from '../src/raceway-index'
+import {spot} from '../src/places'
+{
+  const circuit=w=>w[0]===18||w[0]===19
+  let count=0,steps=0
+  for(const [x,z] of [[-10300,-4700],[-1100,-3930],[380,8600],[-6030,2200]]){
+   const cells=nearby(x,z,510),idx=new StreetIndex(cells)
+   const traffic=new RoadTraffic()
+   traffic.init(x,z,0,0)
+   assert.ok(!traffic.graph.edges.some(e=>circuit(e.w)))
+   for(const w of cells.flatMap(c=>c.w).filter(circuit)){
+    count++
+    const p=w[4]
+    for(let d=0;d<length(p);d+=1.5){
+     const [u,v,a]=along(p,d)
+     assert.ok(idx.closest(u,v,.02,circuit))
+     const dy=Math.abs(ground(u+.5*Math.cos(a),v+.5*Math.sin(a))-ground(u,v))/.5
+     assert.ok(dy<.34)
+     steps++
+    }
+    const [u,v,angle]=along(p,length(p)*.5)
+    const player=explorer([u,v,18,angle+Math.PI*.5,-.54],'drive')
+    assert.ok(Math.hypot(u-player.x,v-player.z)<1)
+    assert.ok(player.recoverCar()&&idx.closest(player.x,player.z,1,circuit))
+   }
+  }
+  assert.equal(count,Object.keys(circuits).length)
+  assert.equal(city.r.filter(([k,p])=>k===3&&circuitKind(p,true)>3).length,Object.keys(overview).length)
+  const p=explorer(spot('motopark').pose,'drive')
+  for(let i=0;i<110;i++)p.update(1/30,i/30,{f:1,l:0,touchDrive:true})
+  assert.ok(p.distance>40&&p.velocity>18)
+  console.log('Raceway spawn and recovery on',count,'segments and',steps,'ground samples')
+}

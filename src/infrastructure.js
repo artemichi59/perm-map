@@ -1,3 +1,5 @@
+import {cornerMarkers} from './moto-park'
+import {medianNose} from './forks'
 import {overpass} from './flyovers'
 import {shortSpan,railPortal} from './underpass'
 import {krasavinskyDeck} from './krasavinsky-deck'
@@ -13,7 +15,7 @@ import {civicArea} from './precincts'
 import {drawCrossings} from './crossings'
 import {drawDivider} from './divider'
 import {divided,ground,clamp,along,length,roadY,rand,hash,pick,TAU,waterAt,center,bounds,bridges} from './geo'
-import {STONE,WOOD,METAL,WHITE,ASPHALT,GLASS,WINDOW,RED,LIGHT,BRICK,UP,GOLD,ROOF,GRAPHIC,BALLAST,BANK} from './mesh'
+import {STONE,WOOD,METAL,WHITE,ASPHALT,GLASS,WINDOW,LIGHT,BRICK,UP,GOLD,ROOF,GRAPHIC,BALLAST,BANK} from './mesh'
 
 export function lamp(g,x,y,z,yaw,tall=true){
   const h=tall?8.3:4.15
@@ -29,6 +31,19 @@ export function lamp(g,x,y,z,yaw,tall=true){
     f.cylinder(0,h+.18,0,.186,.5,0xffdc9c,LIGHT,8,.26)
     f.cylinder(0,h+.68,0,.34,.27,0x35383d,METAL,8,0)
   }
+}
+function keepRight(f){
+  const white=0xfbf8e9,blue=0x1550a2
+  f.cylinder(0,-.21,0,.049,2.256,0x63686e,METAL,7)
+  f.box(0,.51,0,.43,1.164,.27,white,WHITE)
+  for(const h of [.22,.55,.88])f.box(0,h,0,.44,.14,.29,0xc72c2f,WHITE)
+  for(const [r,d,color] of [[.406,0,0x707577],[.397,.024,white],[.36,.033,blue]]){
+    const n=24
+    const p=i=>[Math.cos(2*Math.PI*i/n)*r,1.855+Math.sin(2*Math.PI*i/n)*r,d+.065]
+    for(let i=0;i<n;i++)f.tri([0,1.855,d+.065],p(i),p(i+1),color,WHITE)
+  }
+  f.quad([-.215,2,.11],[-.146,2.069,.11],[.141,1.782,.11],[.072,1.713,.11],white,WHITE)
+  f.tri([-.067,1.651,.11],[.202,1.651,.11],[.202,1.92,.11],white,WHITE)
 }
 function deck(g,w,level) {
   const [k,width,flags,name,p,j]=w
@@ -174,6 +189,10 @@ export function infrastructure(c,g,level,index) {
   railLandmarks(c,g,level)
   tunnelMeshes(c,g,level)
   for(const w of c.w){
+    if(w[0]===18||w[0]===19){
+      if(level<2)cornerMarkers(g,w,level,index)
+      continue
+    }
     const [k,width,flags,name,p,bi]=w
     if(flags&4)continue
     if(k===16){if(level<3)pontoon(g,w,level);continue}
@@ -200,6 +219,10 @@ export function infrastructure(c,g,level,index) {
     if(w.university){campusFence(g,w,level);continue}
     if(k===9&&Math.abs(p[0]+15525.2)<.08&&Math.abs(p[1]+437.8)<.08){bankFence(g,p,level);continue}
     if(k===9&&w[6]>=16){fence(g,w,level);continue}
+    if(w.splitStart){
+      const nose=medianNose(w,index)
+      if(nose)keepRight(g.frame(nose.x,ground(nose.x,nose.z),nose.z,nose.yaw))
+    }
     if(k===15||neighborhood(w)){wires(g,w,level,index);continue}
     if(k===17){drawDivider(g,w,level);continue}
     if(k<=3&&divided(name,p))continue

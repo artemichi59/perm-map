@@ -1,3 +1,6 @@
+import {roundCourse,courseGrade,courseArea} from './circuits.js'
+import {circuitKind} from './raceway-index.js'
+import {shapeFork} from './forks.js'
 import {alignDeck} from './deck-layout.js'
 import {crossing,chain,grade,bankZone,ramp,footing,bankFence} from './krasavinsky.js'
 import {landingFloor,landingBank,landingLane,nearPier} from './landing.js'
@@ -89,19 +92,27 @@ export function cell(u,v){
     if(b[0]===136743145)b[3]=213
     if(b[0]===26381561)b[3]=202
     if(b[0]===81081083)b[3]=142
+    if(b[0]===1208105499){b[1]=8;b[4]=0;b[7]='Мотопарк «Светлая гора»'}
     b[5]=b[5].map(x=>x*.1)
     if(campusTile(c))campusBuilding(b)
     if(b[6])b[6]=b[6].map(h=>h.map(x=>x*.1))
   }
   for(const s of c.s){
+    if(s[0]===4||s[0]===6)courseArea(s)
     s[2]=s[2].map(x=>x*.1)
     if(s[3])s[3]=s[3].map(h=>h.map(x=>x*.1))
     if(floodplain(u,v))backwater(s,contains)
   }
   for(const w of c.w) {
+    if(w[0]===3){
+      w[0]=circuitKind(w[4])
+      if(w[0]>=18){w[1]=w[0]===19?79:63;w[2]=0}
+    }
     alignDeck(w)
     assignProfile(w)
     w[1]*=.1;w[4]=w[4].map(x=>x*.1)
+    if(w[0]===18||w[0]===19)w[4]=roundCourse(w[4])
+    if(w[0]===1)shapeFork(w)
     if(campusTile(c))campusWay(w)
     if(w[2]&4||u===-9&&(v===-2||v===-1)||(u===1||u===2)&&v===-5)tunnelWay(w)
     if(w[5]>=0&&bridges[w[5]][5]===492372144){
@@ -143,6 +154,7 @@ export function ground(x,z){
   const u=clamp((x-X0)/16,0,3583.99999),v=clamp((z-Z0)/16,0,2623.99999)
   const i=(v|0)*W+(u|0),s=u-(u|0),t=v-(v|0)
   let y=.05*(s+t<=1?heights[i]*(1-s-t)+heights[i+1]*s+heights[i+W]*t:heights[i+W+1]*(s+t-1)+heights[i+1]*(1-t)+heights[i+W]*(1-s))
+  if(x> -10487&&x< -10188&&z> -4759&&z< -4504)return courseGrade(x,z,y)
   if(bankZone(x,z))return ramp(x,z,y)
   if(nearRiver(x,z)){
     const h=bankLevel(x,z,y)

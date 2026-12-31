@@ -66,6 +66,9 @@ function buildGraph(x,z,range){
     const n={x,z,id,out:[]}
     nodes.set(id,n);return n
   }
+  // A pair of offset carriageways still joins one logical road node.
+  // Share its ID and outgoing edges while retaining the physical endpoints.
+  const endpoint=(x,z,joint)=>joint?{...get(joint.x,joint.z),x,z,joint}:get(x,z)
   function edge(a,b,w){
     const dx=b.x-a.x,dz=b.z-a.z
     const l=Math.hypot(dx,dz)
@@ -80,9 +83,9 @@ function buildGraph(x,z,range){
       const k=w[0]
       if(w[2]&4&&!w.tube||k>3)continue
       const p=w[4]
-      let a=get(p[0],p[1])
+      let a=endpoint(p[0],p[1],w.splitStart)
       for(let i=2;i<p.length;i+=2){
-        const b=get(p[i],p[i+1])
+        const b=endpoint(p[i],p[i+1],i===p.length-2&&w.splitEnd)
         if(Math.hypot(x-b.x,z-b.z)<range+334){
           edge(a,b,w)
           if(!(w[2]&1))edge(b,a,w)
@@ -400,13 +403,17 @@ export class RoadTraffic{
       if(car.dead)continue
       const offGoal=seg===e?car.offGoal:edgeOffset(seg,car.num)
       const lateral=car.changeUntil>time?Math.min(1.93,.403+car.v*.215):3.84
-      const off=car.off+clamp((offGoal-car.off)*Math.min(1,dt*3.4),-dt*lateral,dt*lateral)
+      // Transfer the lateral displacement relative to the current lane
+      // when its reference moves by half a carriageway at a median nose.
+      const shift=seg!==e&&(seg.a.joint||e.b.joint)?offGoal-car.offGoal:0
+      const prevOff=car.off+shift
+      const off=prevOff+clamp((offGoal-prevOff)*Math.min(1,dt*3.4),-dt*lateral,dt*lateral)
       const destX=seg.a.x+seg.C*j-seg.S*off,destZ=seg.a.z+seg.S*j+seg.C*off
       // Smooth offset discontinuities at junctions, limit distance advanced,
       // and steer towards the actual path through the corner.
       const dx=destX-car.x,dz=destZ-car.z
       const t=Math.min(1-Math.exp(-dt*11.6),dt*(car.v*1.36+.27)/(Math.hypot(dx,dz)||1))
-      const heading=seg.angle+(car.changeUntil>time?Math.atan2(off-car.off,dt*(car.v+1.75))*.785:0)
+      const heading=seg.angle+(car.changeUntil>time?Math.atan2(off-prevOff,dt*(car.v+1.75))*.785:0)
       const turn=lerpAngle(car.a,heading,1-Math.exp(-dt*7.6))-car.a
       const test=car.trial??={k:car.k,half:car.half,radius:car.radius}
       const steps=dist<420?Math.max(1,Math.ceil((Math.hypot(dx,dz)*t+Math.abs(turn)*half)/.58)):1

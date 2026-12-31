@@ -49,7 +49,7 @@ export class StreetIndex{
       }
       for(const s of c.s)if(s[0]===1)push(bounds(s[2]),s,'water')
       for(const w of c.w){
-        if(w[0]>=12&&w[0]!==14&&w[0]!==17||w[2]&4&&!w.tube)continue
+        if(w[0]>=12&&w[0]!==14&&w[0]!==17&&w[0]!==18&&w[0]!==19||w[2]&4&&!w.tube)continue
         const p=w[4],kind=w[0]===17||w[0]>8&&w[0]<12?'walls':'roads'
         if(kind==='walls'&&w[0]!==17&&civicArea((p[0]+p.at(-2))*.5,(p[1]+p.at(-1))*.5))continue
         let x=p[0],z=p[1],d=0

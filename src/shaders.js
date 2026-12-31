@@ -688,7 +688,9 @@ void main(){
   grass=mix(grass,grass*vec3(1.35,.929,.76),autumn);
   grass*=grassTex*(.585+.79*macro+.32*field.g);
   vec3 soil=vec3(.436,.415,.377)*(.59+field.g*.72)*dirtTex;
-  vec3 c=mix(soil,grass,smoothstep(.07,.66,field.r));
+  // Unpainted terrain vertices are white. Track tiles may restore infield turf.
+  float grassCover=kind==0?max(field.r,1.-col.r):field.r;
+  vec3 c=mix(soil,grass,smoothstep(.07,.66,grassCover));
   if(p.x> -12526.&&p.x< -11891.&&p.y> -5590.&&p.y< -5310.){
     float fieldCover=1.-smoothstep(.008,.026,length(map.rgb-vec3(6.,0.,16.)/255.));
     float blades=noise(p*.042)+.46*noise(p*.13);

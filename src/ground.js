@@ -1,3 +1,5 @@
+import {paddock} from './moto-park'
+import {raceSurface,courseTile,refineCourse,trackTurf} from './circuits'
 import {nearPier} from './landing'
 import {floodplain} from './mulyanka-plan'
 import {shorePatch,riversidePlants,silt} from './mulyanka'
@@ -49,8 +51,8 @@ function clipped(p,x,z){
   return b[0]>x+T+44||b[1]>z+T+44||b[2]<x-44||b[3]<z-44
 }
 const paved='#01f701',road='#fa0000',concrete='#707301'
-const styles={1:'#220000',2:'#d11400',3:paved,4:'#07080b',5:'#16018e',6:'#2901cf',7:'#0800ff',8:'#03030c',9:'#000001',10:'#030302',11:'#653006',12:'#010101',13:'#0f00cc',14:'#050400',15:paved,16:'#e41600',17:'#020202'}
-const order=[10,11,17,12,14,3,9,16,7,4,5,6,8,2,1,13,15]
+const styles={1:'#220000',2:'#d11400',3:paved,4:'#07080b',5:'#16018e',6:'#2901cf',7:'#0800ff',8:'#03030c',9:'#000001',10:'#030302',11:'#653006',12:'#010101',13:'#0f00cc',14:'#050400',15:paved,16:'#e41600',17:'#020202',18:'#0e0021'}
+const order=[10,11,17,12,14,3,9,16,7,4,5,6,18,8,2,1,13,15]
 // Local paved forecourts missing from the area features. Dimensions in the façade frame.
 export const squares=[
   ...civicSquares,...parkPads,
@@ -151,13 +153,16 @@ export function terrainMesh(c,level,m){
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
   const tube=level<2?tubeTile(c):null
-  const detail=tube?(x,z)=>refineTube(tube,x,z):north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:delta?shorePatch:bankCell(c)&&level<2?refine:null,patches=[]
+  const course=level<2&&courseTile(c)
+  const lawns=courseTile(c)||c.s.some(s=>s[0]===18)
+  const detail=course?refineCourse:tube?(x,z)=>refineTube(tube,x,z):north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:delta?shorePatch:bankCell(c)&&level<2?refine:null,patches=[]
   const vertex=(xx,zz,y=ground(xx,zz),edge=false)=>{
     if(!edge&&north&&level<2)y=northTerrain(xx,zz,y)
     if(coast&&nearBank(xx,zz))y=bankTerrain(xx,zz,y)
-    const dx=ground(xx-9,zz)-ground(xx+9,zz),dz=ground(xx,zz-9)-ground(xx,zz+9)
-    const r=Math.hypot(dx,dz,18)
-    m.vertex(xx,y,zz,dx/r,18/r,dz/r,(xx-x)/T,(zz-z)/T,0xffffff,0)
+    const step=course?1.62:9
+    const dx=ground(xx-step,zz)-ground(xx+step,zz),dz=ground(xx,zz-step)-ground(xx,zz+step)
+    const r=Math.hypot(dx,dz,2*step)
+    m.vertex(xx,y,zz,dx/r,2*step/r,dz/r,(xx-x)/T,(zz-z)/T,lawns?0xffffff-(trackTurf(xx,zz)<<16):0xffffff,0)
   }
   for(let j=0;j<=points;j++)for(let i=0;i<=points;i++){
     const k=m.n
@@ -171,7 +176,7 @@ export function terrainMesh(c,level,m){
       b[m.count++]=k+1;b[m.count++]=k+points+1;b[m.count++]=k+points+2
     }
   }
-  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail,tube?18:quay?22:artTile(c)?10:delta?(level<2?4:2):6,tube?(x,z)=>cutTube(tube,x,z):null)
+  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail,course?9:tube?18:quay?22:artTile(c)?10:delta?(level<2?4:2):6,tube?(x,z)=>cutTube(tube,x,z):null)
   // Skirts mask transitions between differently tessellated terrain rings.
   for(let j=0;j<4;j++)for(let i=0;i<points;i++){
     const u=x+(j%2?j===1?T:0:i*grid),v=z+(j%2?i*grid:j===2?T:0)
@@ -230,7 +235,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   for(const [k,h,p,holes] of a){
     polygon(ctx,p,holes)
     ctx.fillStyle=styles[k];ctx.fill('evenodd')
-    if(k<9||k===13||k===15||k===16){
+    if(k<9||k===13||k===15||k===16||k===18){
       polygon(occ,p,holes)
       occ.fillStyle='#fff';occ.fill('evenodd')
       occ.strokeStyle='#fff';occ.lineWidth=3;occ.stroke()
@@ -264,7 +269,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
     }
     for(const b of tile.b)if(!clipped(b[5],x,z))buildings.push(b)
   }
-  const byType=Array.from({length:18},()=>[])
+  const byType=Array.from({length:20},()=>[])
   for(const w of roads){
     pavingRuns(byType[w[0]],w)
     if(w[0]===7)stroke(occ,w[4],roadY(w,w[4][0],w[4][1])-ground(w[4][0],w[4][1])>.5?21:9.65,'#fff')
@@ -284,6 +289,8 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
     else if(k<4)stroke(ctx,p,w+(k===3?2.9:4.1),k===3?'#149707':paved)
     else if(k===4)stroke(ctx,p,w+.75,'#706104')
   }
+  if(x===-10752&&z===-5120)paddock(ctx,occ)
+  if(byType[18].length||byType[19].length)raceSurface(ctx,occ,level,byType,stroke)
   for(const [,,,,p,,strip] of byType[17])stroke(ctx,p,Math.max(2.5,strip+1.7),'#fa0000')
   for(const k of [4,3,2,1,13])for(const [,w,,name,p,,profile] of byType[k]){
     if(profile){

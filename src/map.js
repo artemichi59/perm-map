@@ -1,3 +1,4 @@
+import {circuitKind} from './raceway-index'
 import {tr} from './i18n'
 import {X0,X1,Z0,Z1,T,bounds,clamp,cell,center,nearby,along,length,closest} from './geo'
 import {districts,neighbourhoods,highlights,districtNames} from './places'
@@ -50,7 +51,7 @@ function fill(c,p,col){
   c.fillStyle=col;c.fill(p,'evenodd')
 }
 function roads(){
-  return Array.from({length:17},()=>new Path2D())
+  return Array.from({length:20},()=>new Path2D())
 }
 export class Atlas{
   constructor(city,player,mini,canvas,choose){
@@ -60,7 +61,7 @@ export class Atlas{
     this.woods=pathFor(city.f);this.river=pathFor(city.w)
     this.boundaries=city.d.map(([,ps])=>pathFor(ps))
     this.general=roads()
-    for(const [k,p] of city.r)trace(this.general[k],p)
+    for(const [k,p] of city.r)trace(this.general[k===3?circuitKind(p,true):k],p)
     this.zoom=.02;this.cx=0;this.cz=-2200
     this.marks=[];this.dirty=true;this.active=false
     this.last=-100
@@ -195,6 +196,8 @@ export class Atlas{
     stroke(ctx,routes[12],dark?'#0d1b23':aqua,Math.max(att*.72,2))
     const m=s=>Math.max(s,att*.4)
     if(s>.116){
+      stroke(ctx,routes[19],'#c79e6b',m(7.9))
+      stroke(ctx,routes[18],'#999196',m(6.3))
       stroke(ctx,routes[6],'#d5c4a2',m(1.69))
       stroke(ctx,routes[5],'#fffdf9',m(1.88))
       stroke(ctx,routes[14],'#fffbf1',m(3))

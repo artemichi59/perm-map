@@ -62,6 +62,7 @@ def way_info(t):
     elif k in ('secondary','tertiary','unclassified','secondary_link','tertiary_link','motorway_link'):
         if not lanes:lanes=1 if one or k.endswith('_link') else 2
         kind,default=2,lanes*3.35+.65
+    # Keep the packed format stable. raceway-index.py separates courses in both map layers.
     elif k in ('residential','living_street','road','raceway'):
         if not lanes:lanes=1 if one else 2
         kind,default=3,5.8 if k!='living_street' else 4.7

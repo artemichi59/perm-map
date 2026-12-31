@@ -1,3 +1,4 @@
+import {workshop} from './moto-park'
 import {ground,TAU,clamp,hash,rand,pick} from './geo'
 import {WHITE,STONE,METAL,GLASS,WINDOW,LIGHT,WOOD,BRICK,ROOF,GOLD,BARK,UP,WALL,tint} from './mesh'
 import {trim,sand,baseStone,patina,bronze,glass,each,letters,stairs,column,cornice,hipped,pediment,arch,portico,glazing,entrance,cross,dome,clockFace} from './architecture'
@@ -552,6 +553,7 @@ import {campusModels} from './campus'
 import {bankBlocks} from './river-blocks'
 const models={
   ...bankBlocks,...campusModels,
+  1208105499:workshop,
   [-19483112]:sportsCentre,
   46888220:powerhouse,
   144385848:faculty,

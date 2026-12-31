@@ -137,7 +137,11 @@ export class Explorer{
     return t.moving.hits(q,pad)||t.parked.hits(q,pad)||t.peds.hits(q,pad+.1)
   }
   roadSlot(idx,x,z,heading,recover=false){
+    // Raceways are accessible from the course but never attract city traffic.
+    const circuit=w=>w[0]===18||w[0]===19
+    const track=idx.closest(x,z,20,circuit)
     let road=idx.closest(x,z,274,w=>w[0]<=3&&w[1]>3.41)
+    if(track&&(!road||track.d<road.d))road=track
     if(!road&&recover)return null
     if(!road)road=nearestRoad(x,z,1250,w=>w[0]<=3&&w[1]>3.3)
     if(!road)road=nearestRoad(638,-1044,170,w=>w[0]===1)
@@ -152,11 +156,11 @@ export class Explorer{
       for(const d of [0,6.8,-6.8,13,-13,21,-21,32,-32,48,-48,67,-67]){
         const u=road.dist==null?road.x+d*Math.cos(a):along(path,Math.max(0,distance+d*dir))[0]
         const v=road.dist==null?road.z+d*Math.sin(a):along(path,Math.max(0,distance+d*dir))[1]
-        const target=d===0?road:idx.closest(u,v,12,w=>w[0]<=3&&w[1]>3.44)
+        const target=d===0?road:idx.closest(u,v,12,circuit(road.w)?circuit:w=>w[0]<=3&&w[1]>3.44)
         if(!target)continue
         const theta=target.a+((target.w[2]&1)||Math.cos(a-target.a)>0?0:PI)
         for(const laneNum of [.57,.16,.96]){
-          const shift=lane(target.w,laneNum)
+          const shift=circuit(target.w)?0:lane(target.w,laneNum)
           const px=target.x-Math.sin(theta)*shift,pz=target.z+Math.cos(theta)*shift
           const b=body({x:px,z:pz,y:roadY(target.w,px,pz)+.028,a:theta,k:12})
           if(recover&&(Math.hypot(px-x,pz-z)<5||Math.abs(b.y-this.y)>5||!inBounds(px,pz)))continue
