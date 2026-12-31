@@ -77,7 +77,8 @@ function deck(g,w,level) {
   }
 }
 export function freePole(index,x,z,w=null){
-  return !roadMouth(x,z,9)&&!index?.overlaps(x,z,.42,w,r=>r[0]<=4||r[0]===8||r[0]===7)&&!index?.house(x,z,.38)&&!index?.water(x,z)
+  return !roadMouth(x,z,9)&&!index?.overlaps(x,z,.42,w,r=>r[0]<=4||r[0]===8||r[0]===7)&&!index?.house(x,z,.38)&&!index?.water(x,z)&&
+    !index?.overlaps(x,z,2.61,w,r=>(r[5]>=0||r.rise)&&roadY(r,x,z)-ground(x,z)>.8)
 }
 function track(g,w,level,index){
   const [k,width,flags,name,p,bi]=w,len=length(p)
@@ -183,7 +184,7 @@ export function infrastructure(c,g,level,index) {
         if(k===7)track(g,w,level,index)
         continue
       }
-      if(bridges[bi].rise)overpass(g,w,level,index,lamp)
+      if(bridges[bi].rise&&length(bridges[bi][4])<=7500)overpass(g,w,level,index,lamp)
       else if(id===shortSpan)railPortal(g,w,level)
       else if(crossing(id)){
         if(id===24963560)krasavinskyDeck(g,p,level)
@@ -193,8 +194,8 @@ export function infrastructure(c,g,level,index) {
       if(k===7||k===8)track(g,w,level,index)
       continue
     }
+    if(w.rise&&level<3)overpass(g,w,level,index,lamp)
     if(level>=2)continue
-    if(w.rise)overpass(g,w,level,index,lamp)
     const l=length(p)
     if(w.university){campusFence(g,w,level);continue}
     if(k===9&&Math.abs(p[0]+15525.2)<.08&&Math.abs(p[1]+437.8)<.08){bankFence(g,p,level);continue}
@@ -213,7 +214,7 @@ export function infrastructure(c,g,level,index) {
         let old=null
         for(let d=0;d<l+5;d+=5){
           const [x,z]=along(p,Math.min(d,l),width*.5*t)
-          if(roadMouth(x,z,2.18)){old=null;continue}
+          if(roadMouth(x,z,2.18)||w.rise&&roadY(w,x,z)>ground(x,z)+.15){old=null;continue}
           const cur=[x,ground(x,z)+.061,z]
           if(old){
             const blocked=u=>{

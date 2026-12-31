@@ -5,7 +5,7 @@ import {crossings,passage} from './crossings'
 import {phase as signalPhase} from './roads'
 import {Batches} from './batches'
 import {MeshBuilder,STONE,METAL,WOOD,UP,PLAIN,GLASS,tint} from './mesh'
-import {divided,clamp,rand,hash,pick,TAU,mix,nearby,ground,roadY,along,length,waterAt,lerpAngle,closest} from './geo'
+import {bridges,divided,clamp,rand,hash,pick,TAU,mix,nearby,ground,roadY,along,length,waterAt,lerpAngle,closest} from './geo'
 
 const dye=60,skin=61,cloth=62,umbrella=63,coat=64,summer=65
 const shirts=[0xf3eddb,0x625443,0x396680,0x545a69,0xd9bc8b,0x334352,0xd76043,0xe5ab34,0x2e796a,0x88a3ad,0x61415c,0x9d9a91,0x386079,0x456749,0x963d34,0xdcb09b,0xc7b7ab,0x2e3a43,0x7e4555,0x48545c]
@@ -147,7 +147,9 @@ export class People{
         if(!count)continue
         let shift=0
         if(k<=3){
-          if(!name||flags&2&&width<5)continue
+          // Graded viaducts have their own mapped footways. Offsetting
+          // pedestrians from a car lane here puts them outside the parapet.
+          if(!name||flags&2&&width<5||w.rise||bridges[bridge]?.rise)continue
           const side=flags&1?1:r()<.5?1:-1
           shift=side*(width*.5+(neighborhood(w)?.969:k===3?1.44:1.69))
         }

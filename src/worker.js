@@ -17,7 +17,8 @@ self.onmessage=e=>{
     const c=cell(u,v)
     const local=level===3?[c]:nearby(c.x+256,c.z+256,504)
     const land=new MeshBuilder(1600),water=new MeshBuilder(),plants=new MeshBuilder(3000),solid=new MeshBuilder(6000)
-    const index=level<2?new StreetIndex(local,[c.x-100,c.z-100,c.x+612,c.z+612]):null
+    const ext=level<2&&c.w.some(w=>w.rise||w[5]>=0)?160:100
+    const index=level<2?new StreetIndex(local,[c.x-ext,c.z-ext,c.x+T+ext,c.z+T+ext]):null
     const streets=index?town(c,solid,local,level,index):null
     const map=makeGround(c,local,level,land,water,plants,streets,index)
     for(const b of c.b)buildHouse(solid,b,level,index)

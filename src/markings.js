@@ -1,4 +1,4 @@
-import {ground,foot,nearestRoad,clamp,T} from './geo'
+import {ground,roadY,foot,nearestRoad,clamp,T} from './geo'
 
 // Each paint strip lies on the terrain mesh. Split it at the three families of
 // grid edges so that a crest or a gutter never swallows a broken white line.
@@ -58,7 +58,7 @@ export function lanePaint(m,c,ways,local,index){
   const crossing=[]
   for(const tile of local)for(const [k,u,v] of tile.n)if(k===2&&u>x-35&&u<x+T+35&&v>z-35&&v<z+T+35){
     const r=nearestRoad(u,v,10,w=>w[0]<=3,local)
-    if(!r||r.w[5]>=0||r.w[6]||crossing.some(q=>Math.hypot(q.x-r.x,q.z-r.z)<4.8))continue
+    if(!r||r.w[5]>=0||r.w[6]||r.w.rise&&roadY(r.w,u,v)>ground(u,v)+.45||crossing.some(q=>Math.hypot(q.x-r.x,q.z-r.z)<4.8))continue
     crossing.push(r)
   }
   const overlap=(u,v,a,b,w)=>{

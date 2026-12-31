@@ -962,3 +962,6 @@ import {krasavinskyDeck} from '../src/krasavinsky-deck'
   }
   console.log('Krasavinsky bridge: six drives, two sidewalk walks, both local roads, river piers and railings checked')
 }
+
+import {checkDecks} from './check-decks'
+checkDecks(city,explorer,travel)

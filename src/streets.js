@@ -248,11 +248,23 @@ export function town(c,g,local,level,index){
       const near=index.closest(x,z,13,w=>w[0]<=3||w[0]===8)
       if(!near)continue
       const {w,a}=near
+      const raised=w.rise&&roadY(w,x,z)>ground(x,z)+.45
+      if(raised&&k===2){
+        const n=Math.max(3,Math.floor(w[1]/.94)),step=(w[1]-.12)/n
+        const pos=(d,t)=>{
+          const [u,v]=position(near.x,near.z,a,d,t)
+          return [u,roadY(w,u,v)+.059,v]
+        }
+        for(let i=0;i<n;i++){
+          const t=step*(i+.5-n/2)
+          g.quad(pos(-1.6,t-step*.25),pos(1.6,t-step*.25),pos(1.6,t+step*.25),pos(-1.6,t+step*.25),white,WHITE,[0,1,0])
+        }
+      }
       if(near.w[0]!==8&&near.w[5]<0){
         for(let s of (w[2]&1?[1]:[1,-1])){
-          const [px,pz]=position(near.x,near.z,a,-s*(k===3?3.5:2.29),s*(w[1]*.5+.674))
+          const [px,pz]=position(near.x,near.z,a,-s*(k===3?3.5:2.29),s*(w[1]*.5+(raised?.29:.674)))
           if(index.overlaps(px,pz,.11,w))continue
-          crossing(g.frame(px,ground(px,pz),pz,a+s*PI*.5),k,level)
+          crossing(g.frame(px,roadY(w,px,pz),pz,a+s*PI*.5),k,level)
         }
       }
     }else if(k===11&&full)g.cylinder(x,y-.17,z,.078,.886,0x374349,METAL,7)
@@ -280,6 +292,7 @@ export function town(c,g,local,level,index){
       const len=length(p)
       for(let d=15;d<len;d+=k===1?38:k===2?43:57){
         const [x,z,a]=along(p,d,-width*.5+(k===1&&name?.8:1.21))
+        if(w.rise&&roadY(w,x,z)>ground(x,z)+.6)continue
         glow(x,z,k<3?21.4:16.5,8.36,k===1?0:1)
         if(k===3&&!lasva(w)){
           const [u,v]=along(p,d,-width*.5-.7)
@@ -287,7 +300,7 @@ export function town(c,g,local,level,index){
         }
       }
     }
-    if(k<=4)curb(w)
+    if(k<=4&&!w.rise)curb(w)
     if(k===14||k===5&&width>=3){
       const n=length(p)
       for(let d=8;d<n;d+=26){

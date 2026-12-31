@@ -183,6 +183,30 @@ export function terrainMesh(c,level,m){
   }
   return {tube,spillway,coast,north,quay}
 }
+// Keep the occupancy stencil beneath approaches, but only paint their
+// ground contacts. Otherwise every flyover leaves a second road below it.
+function pavingRuns(list,w){
+  if(!w.rise){list.push(w);return}
+  const p=w[4],cut=w[0]>4?.7:1.35
+  let section=[]
+  const flush=()=>{
+    if(section.length>2){
+      const piece=w.slice()
+      piece[4]=section
+      list.push(piece)
+    }
+    section=[]
+  }
+  for(let i=2;i<p.length;i+=2){
+    const a=p[i-2],b=p[i-1],dx=p[i]-a,dz=p[i+1]-b,n=Math.ceil(Math.hypot(dx,dz)/2)
+    for(let j=i===2?0:1;j<=n&&n;j++){
+      const x=a+dx*j/n,z=b+dz*j/n
+      if(roadY(w,x,z)-ground(x,z)<cut)section.push(x,z)
+      else flush()
+    }
+  }
+  flush()
+}
 export function makeGround(c,local,level,m,water,trees,streets,index){
   const {x,z}=c
   const size=[1536,640,192,0][level]
@@ -242,7 +266,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   }
   const byType=Array.from({length:18},()=>[])
   for(const w of roads){
-    byType[w[0]].push(w)
+    pavingRuns(byType[w[0]],w)
     if(w[0]===7)stroke(occ,w[4],roadY(w,w[4][0],w[4][1])-ground(w[4][0],w[4][1])>.5?21:9.65,'#fff')
     stroke(occ,w[4],w[1]+(w[6]&&w[0]<5?2.16:divided(w[3],w[4])?16:w[0]===17?11:w[0]<4?5.2:2.3),'#fff')
   }

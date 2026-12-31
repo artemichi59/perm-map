@@ -1,3 +1,4 @@
+import {alignDeck} from './deck-layout.js'
 import {crossing,chain,grade,bankZone,ramp,footing,bankFence} from './krasavinsky.js'
 import {landingFloor,landingBank,landingLane,nearPier} from './landing.js'
 import {floodplain,backwater} from './mulyanka-plan.js'
@@ -57,6 +58,7 @@ export function initData(data,h,br){
   cache.clear()
   cells=data;heights=h;bridges=br
   for(const b of br){
+    alignDeck(b)
     b.rise=gradeControls(b)
     if(b.rise)b.line=b[4].map(n=>n*.1)
   }
@@ -75,6 +77,7 @@ export function cell(u,v){
     if(b[0]===169564274){b[1]=8;b[2]=1;b[3]=63;b[4]=0}
     if(b[0]===111721981||b[0]===111721986){b[1]=8;b[4]=0}
     if(b[0]===1315057121||b[0]===1315057122){b[1]=8;b[4]=0}
+    if(b[0]===1064838971)b[1]=12 // РусГидро, Соликамская, 329
     if(b[0]===144385848){b[1]=12;b[3]=177;b[7]='Аэрокосмический факультет ПНИПУ'}
     if(b[0]===148441148)b[3]=151
     if(b[0]===26381592){b[2]=5;b[3]=243}
@@ -96,6 +99,7 @@ export function cell(u,v){
     if(floodplain(u,v))backwater(s,contains)
   }
   for(const w of c.w) {
+    alignDeck(w)
     assignProfile(w)
     w[1]*=.1;w[4]=w[4].map(x=>x*.1)
     if(campusTile(c))campusWay(w)
@@ -112,6 +116,8 @@ export function cell(u,v){
   if(u===-9&&v===-2||(u===1||u===2)&&v===-5)c.w=c.w.filter(w=>!portalFence(w))
   if(u===-12&&v===0)landingLane(c)
   if(u===-21&&v<=-3&&v>=-7)c.w=c.w.filter(bankFence)
+  // North interchange median is carried by the two parapets overhead.
+  if(u===-21&&v===-8)c.w=c.w.filter(w=>w[0]!==9||Math.abs(w[4][0]+10307.2)>.04||Math.abs(w[4][1]+3729.5)>.04)
   if(campusTile(c))campusAccess(c)
   if(bankTile(c))c.w=c.w.filter(w=>w[0]!==10||Math.hypot(w[4][0]+16352,w[4][1]-299)>73)
   if(nevskyTile(c))schoolFront(c)

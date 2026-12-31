@@ -10,7 +10,7 @@ import {parkFences} from './park-layout'
 import {plazaGround,civicArea} from './precincts'
 import {tubeAt,underground} from './tunnel-plan'
 import {passage} from './crossings'
-import {bounds,inArea,closest,foot,nearestRoad,nearby,ground,waterAt,roadY,clamp} from './geo'
+import {bridges,bounds,inArea,closest,foot,nearestRoad,nearby,ground,waterAt,roadY,clamp} from './geo'
 // 40-m buckets for local queries. Buildings, road segments and lines share the same metric space.
 const step=40
 const key=(i,j)=>i+j*4096
@@ -124,14 +124,26 @@ export class StreetIndex{
         if(floor!==null)return floor
       }
     }
+    let lip=null
     this.at(x,z,1,'roads',s=>{
       const w=s.w
       if(w[5]<0&&!w.rise||w[0]===7||!walk&&w[0]>4)return
       const f=foot(x,z,s.x,s.z,s.X,s.Z)
-      if(f[2]>w[1]*.5+(w[0]<4?2.4:.18))return
+      const edge=w.rise||bridges[w[5]]?.rise?w[0]<=4?.4:.13:w[0]<4?2.4:.18
+      if(f[2]>w[1]*.5+edge)return
       const alt=roadY(w,x,z)
-      if(alt>y&&(ref===null||alt<ref+1.65||alt<y+.98))y=alt
+      if(alt<=y||ref!==null&&alt>=ref+1.65&&alt>=y+.98)return
+      // Do not extend the flat top of a ramp or stair landing a whole
+      // half-width over the next segment. Only keep the rounded end as
+      // a fallback for the small outside wedge of a bend.
+      if((w.rise||bridges[w[5]]?.rise)&&(f[4]===0&&s.index===2||f[4]===1&&s.index===w[4].length-2)&&
+         Math.abs((x-f[0])*(s.X-s.x)+(z-f[1])*(s.Z-s.z))>.105*s.l){
+        lip=Math.max(lip??alt,alt)
+        return
+      }
+      y=alt
     })
+    if(lip!==null&&y===ground(x,z))y=lip
     if(walk&&nearPier(x,z))return landingFloor(x,z)??y
     if(walk&&x> -16731&&x< -16711&&z> -196&&z< -175)return facultySteps(x,z,y,ground(-16718.6,-190.05))
     if(walk&&x> -16589&&x< -16565&&z>151&&z<173)return stadiumStep(x,z,y)
