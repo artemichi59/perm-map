@@ -57,6 +57,9 @@ export class Catalogue {
       if(type===9)this.roads.set(key,p)
       if(id)this.features.set(id,p)
     }
+    const pier=prepare(row('Причал на Мулянке',-5776,143,'other',{id:'mulyanka',ref:1446810502,type:2,
+      aliases:'Мулянка понтон сап 2-я Мулянская 17',pose:[-5805.8,174.1,24,.9218,-.536]}))
+    this.lookup.set(pier.id,pier);this.features.set(pier.ref,pier);this.others.push(pier)
     const addresses=city.a.concat([['Ласьвинская улица','18',-16717,-192,144385848]])
     for(const [street,number,x,z,id] of addresses){
       const a=normal(street)

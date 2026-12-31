@@ -1,3 +1,4 @@
+import {landingFloor} from './landing'
 import {X0,X1,Z0,Z1,clamp,mix,lerpAngle,nearestRoad,ground,waterAt,roadY,along,closest,inArea,nearby,center,contains,hash,TAU,foot} from './geo'
 import {buildingData} from './buildings'
 import {trackRail,railCamera} from './rail-camera'
@@ -410,7 +411,7 @@ export class Explorer{
           x=this.x+Math.sin(yaw)*vel*dt/steps;z=this.z-Math.cos(yaw)*vel*dt/steps
           surface=boat?waterAt(x,z):roadSurface(idx,x,z,this.y)
           if(!inBounds(x,z))continue
-          if(boat){valid=surface===this.y;break}
+          if(boat){valid=surface===this.y&&landingFloor(x,z,2.23)===null;break}
           if(Math.abs(vel)>.001){
             if(Math.abs(surface-this.y)>=.83)continue
             const test=body({x,z,y:surface,a:yaw-PI/2,k:12})

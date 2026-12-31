@@ -160,6 +160,7 @@ function track(g,w,level,index){
   }
 }
 import {roadMouth} from './tunnel-plan'
+import {pontoon} from './pontoons'
 import {campusFence} from './campus'
 import {tunnelMeshes} from './tunnels'
 import {bankFence} from './river-blocks'
@@ -172,6 +173,7 @@ export function infrastructure(c,g,level,index) {
   for(const w of c.w){
     const [k,width,flags,name,p,bi]=w
     if(flags&4)continue
+    if(k===16){if(level<3)pontoon(g,w,level);continue}
     if(w.stadium){if(level<3)stadiumWall(g,w,level);continue}
     if(bi>=0){
       const id=bridges[bi][5]
@@ -249,10 +251,6 @@ export function infrastructure(c,g,level,index) {
         }
         prev=f
       }
-    }
-    if(k===16){
-      const [x,z,a]=along(p,l*.5)
-      g.box(x,ground(x,z)+.58,z,l,.76,width,0x7b6852,WOOD,a)
     }
   }
   if(c.x===-12288&&c.z===-6144&&level<2)irbitVerge(g,level)

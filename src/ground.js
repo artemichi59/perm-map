@@ -1,3 +1,6 @@
+import {nearPier} from './landing'
+import {floodplain} from './mulyanka-plan'
+import {shorePatch,riversidePlants,silt} from './mulyanka'
 import {bankTile,bankTerrain,nearBank} from './kama-steps'
 import {eastCampus,campusTile,campusTreeConflict} from './campus-plan'
 import {campusPaving,campusTrees} from './campus'
@@ -142,11 +145,12 @@ export function terrainMesh(c,level,m){
   const shore=z===-2048&&(x===-1024||x===-512)
   const spillway=z===-12800&&x>=5120&&x<=6144
   const coast=bankTile(c),north=northTile(c),quay=quayTile(c)
-  const grid=(coast||north)&&level<2?4:spillway?(level<2?4:level===2?8:16):level===3?32:shore&&level<2?4:16
+  const delta=floodplain(x/T,z/T)
+  const grid=(coast||north)&&level<2?4:spillway?(level<2?4:level===2?8:16):level===3&&!delta?32:shore&&level<2?4:16
   const points=T/grid
   m.reserve((points+1)**2*4,points*points*6)
   const tube=level<2?tubeTile(c):null
-  const detail=tube?(x,z)=>refineTube(tube,x,z):north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:null,patches=[]
+  const detail=tube?(x,z)=>refineTube(tube,x,z):north&&level<2?detailedStair:quay&&level<2?quayDetail:artTile(c)&&level<2?pavilionDetail:delta?shorePatch:null,patches=[]
   const vertex=(xx,zz,y=ground(xx,zz),edge=false)=>{
     if(!edge&&north&&level<2)y=northTerrain(xx,zz,y)
     if(coast&&nearBank(xx,zz))y=bankTerrain(xx,zz,y)
@@ -166,7 +170,7 @@ export function terrainMesh(c,level,m){
       b[m.count++]=k+1;b[m.count++]=k+points+1;b[m.count++]=k+points+2
     }
   }
-  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail,tube?18:quay?22:artTile(c)?10:6,tube?(x,z)=>cutTube(tube,x,z):null)
+  if(patches.length)patchGrid(m,vertex,patches,grid,points,detail,tube?18:quay?22:artTile(c)?10:delta?(level<2?4:2):6,tube?(x,z)=>cutTube(tube,x,z):null)
   // Skirts mask transitions between differently tessellated terrain rings.
   for(let j=0;j<4;j++)for(let i=0;i<points;i++){
     const u=x+(j%2?j===1?T:0:i*grid),v=z+(j%2?i*grid:j===2?T:0)
@@ -210,6 +214,8 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
       ctx.lineWidth=.31;ctx.strokeStyle='#dad9d9';ctx.stroke()
     }
   }
+  const mulyanka=floodplain(x/T,z/T)
+  if(mulyanka)silt(c,ctx)
   const byStation=x<-11898&&x+T>-12520&&z<-5313&&z+T>-5587
   if(byStation){
     polygon(ctx,field)
@@ -334,6 +340,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   const blocks=occ.getImageData(0,0,testSize,testSize).data
   const canGrow=(u,v)=>blocks[4*(Math.floor((u-x)*.5)+Math.floor((v-z)*.5)*testSize)+3]<68
   function tree(X,Z,k,h,w,col,phase,shadow=true){
+    if(nearPier(X,Z)&&(h>2.5||Z>132))return
     if(campus&&campusTreeConflict(X,Z,w*.45))return
     if(X< -16820&&X> -17030&&Z>180&&Z<520){
       const [u,v]=localEstate(X,Z)
@@ -362,6 +369,7 @@ export function makeGround(c,local,level,m,water,trees,streets,index){
   }
   const palette=[0x99a953,0x9da45a,0x8c9954,0x739049,0x809554,0x77934b,0x859447,0x819a65,0x939f5d]
   if(x===-16896&&z===0)memorialGarden(tree,level)
+  if(mulyanka)riversidePlants(c,level,tree,canGrow,rand(hash(x,z)^15201))
   if(eastCampus(c))campusTrees(tree)
   if(north)riverGreen(c,tree,index,level)
   const pinePal=[0x53805e,0x598064,0x638762,0x688663]

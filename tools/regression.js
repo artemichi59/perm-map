@@ -865,3 +865,50 @@ import {campusModels} from '../src/campus'
   }
   assert.ok(maxZ>5.99)
 }
+import {dockY,dockYaw,access,toRiver,landingFloor,onMulyanka} from '../src/landing'
+import {pontoon} from '../src/pontoons'
+{
+  let count=0
+  for(let z=-1090;z<2308;z+=3.6)for(let x=-6354;x< -5440;x+=3.6){
+    const water=waterAt(x,z)
+    if(water===null)continue
+    assert.equal(water,0)
+    assert.ok(ground(x,z)<0,'River bed breaking the water at '+[x,z])
+    count++
+  }
+  assert.ok(count>66500)
+  for(const pt of [[-6040,-633],[-5883,758],[-6122,-361]]){
+    assert.equal(waterAt(...pt),null)
+    assert.ok(ground(...pt)>0)
+  }
+  const w=cell(-12,0).w.find(w=>w[0]===16&&onMulyanka(w[4]))
+  assert.ok(w)
+  for(const level of [0,1,2]){
+    const g=new MeshBuilder()
+    pontoon(g,w,level)
+    const {v}=g.data()
+    let height=0
+    for(let k=0;k<v.length;k+=10){
+      assert.ok(Math.hypot(v[k]+5771,v[k+2]-147.7)<28)
+      height=Math.max(height,v[k+1])
+    }
+    assert.ok(height>3.4)
+  }
+  const catalog=new Catalogue(city)
+  assert.equal(catalog.search('Причал на Мулянке')[0].id,'mulyanka')
+  const idx=new LocalGrid().get(-5771,147.7)
+  for(const [u] of access){
+    const end=u>0?18.7:2.55
+    const p=explorer([...toRiver(u,-13),2,0,0],'walk')
+    travel(p,...toRiver(u,end))
+    assert.equal(p.y,dockY)
+    travel(p,...toRiver(u,-13))
+  }
+  for(const [u,v] of [[-9.65,15],[11.45,11.5]])assert.ok(walkBlocked(idx,...toRiver(u,v),dockY))
+  const p=explorer([...toRiver(-10,41),1.9,0,0],'boat')
+  p.yaw=dockYaw
+  for(let j=0;j<112;j++)p.update(.05,.05*j,{f:1,l:0,up:0,down:0})
+  assert.ok(Math.hypot(p.x+5771,p.z-147.7)<24&&landingFloor(p.x,p.z,2.2)===null)
+  assert.equal(p.velocity,0)
+  console.log('Checked',count,'river samples, three islets, both gangways and a boat approaching the landing')
+}

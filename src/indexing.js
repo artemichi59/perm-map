@@ -2,6 +2,7 @@ import {stadiumStep} from './stadium-plan'
 import {facultySteps} from './nevsky-plan'
 import {nearEntry,entryFloor} from './bravo-plan'
 import {openCanopy,stationsAt} from './forecourts'
+import {landingFloor,nearPier} from './landing'
 import {campusOpening} from './campus-plan'
 import {portalID,throughPortal} from './zakam-plan'
 import {parkFences} from './park-layout'
@@ -85,7 +86,7 @@ export class StreetIndex{
       return !!b[6]&&b[6].some(h=>closest(h,x,z,true)[2]<r)
     })
   }
-  water(x,z){return this.at(x,z,0,'water',s=>inArea(s[2],s[3],x,z))}
+  water(x,z){return landingFloor(x,z)!==null?null:this.at(x,z,0,'water',s=>inArea(s[2],s[3],x,z))}
   closest(x,z,r=25,allow=w=>w[0]<5,k='roads'){
     let min=r,best
     this.at(x,z,r,k,s=>{
@@ -126,6 +127,7 @@ export class StreetIndex{
       const alt=roadY(w,x,z)
       if(alt>y&&(ref===null||alt<ref+1.65||alt<y+.98))y=alt
     })
+    if(walk&&nearPier(x,z))return landingFloor(x,z)??y
     if(walk&&x> -16731&&x< -16711&&z> -196&&z< -175)return facultySteps(x,z,y,ground(-16718.6,-190.05))
     if(walk&&x> -16589&&x< -16565&&z>151&&z<173)return stadiumStep(x,z,y)
     if(walk&&nearEntry(x,z))return entryFloor(x,z,y)

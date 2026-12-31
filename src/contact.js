@@ -61,6 +61,7 @@ export class BodyGrid{
     return this.near(o.x,o.z,o.half+o.radius+this.maxRadius+pad+2,b=>b!==skip&&touches(o,b,pad))
   }
 }
+import {mooring} from './landing'
 import {campusBarrier} from './campus-plan'
 import {tunnelBarrier} from './tunnel-plan'
 import {artworkWall} from './river-port-plan'
@@ -97,5 +98,5 @@ export function drivingBlocked(idx,b){
 export function roadSurface(idx,x,z,y){return idx.surface(x,z,y,true,false)}
 export function walkBlocked(idx,x,z,y,r=.255){
   const low=y<ground(x,z)+1.18
-  return tunnelBarrier(x,y,z,r)||entryBlocked(x,z,r)||safetyRail(x,y,z,r)||idx.house(x,z,r)||low&&(wallAt(idx,x,z,r)||passageBlocked(x,z,y,r)||idx.water(x,z))
+  return mooring(x,z,r)||tunnelBarrier(x,y,z,r)||entryBlocked(x,z,r)||safetyRail(x,y,z,r)||idx.house(x,z,r)||low&&(wallAt(idx,x,z,r)||passageBlocked(x,z,y,r)||idx.water(x,z))
 }
