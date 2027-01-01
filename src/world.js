@@ -101,6 +101,7 @@ export class World {
   }
   unload(item){
     const v=this.view
+    if(item.level<3)v.invalidateShadows(item.branch.tile.bounds)
     v.visibility.remove(item.branch)
     for(const m of item.objects){
       m.geometry.dispose()
@@ -109,7 +110,7 @@ export class World {
     }
     for(const t of [item.tex,item.lighting])if(t){t.image.close();t.dispose()}
     this.items.delete(item.key)
-    if(item.level<=1){v.revision++;this.parkingRevision++}
+    if(item.level<=1)this.parkingRevision++
   }
   load(task){
     this.waiting.delete(task.key)
@@ -140,7 +141,8 @@ export class World {
     }
     const branch=v.visibility.add(task.u,task.v,objects,level)
     this.items.set(task.key,{level,objects,tex,lighting,branch,key:task.key,parked:task.parked,active:task.active,spots:task.spots})
-    if(level<2){v.revision++;this.parkingRevision++}
+    if(level<3)v.invalidateShadows(branch.tile.bounds)
+    if(level<2)this.parkingRevision++
   }
   update(now,x,z,alt,angle){
     this.rescan(x,z,alt,angle,now)

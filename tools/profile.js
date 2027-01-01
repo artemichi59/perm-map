@@ -29,7 +29,7 @@ export async function profile(view,world,mobility,people,glows,player,options,t,
   timer(mobility.traffic,'update')
   timer(people,'walk')
   r.render=function(scene,cam){
-    const type=cam===view.camera?'main':cam===view.mirror?'mirror':cam===view.shadows[0].c?'near':'far'
+    const type=cam===view.camera?'main':cam===view.mirror?'mirror':cam===view.shadows[0].c?'near':cam===view.shadows[2].c?'moving':'far'
     const {triangles:a,calls:b}=r.info.render
     original.call(this,scene,cam)
     tris[type]=(tris[type]||0)+r.info.render.triangles-a

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Visibility,volume,inVolume} from './visibility'
+import {STATIC,MOVING,shadowPass,needsMap,placeMap,mapParams,invalidate} from './shadow-grid'
 import {Resolution} from './resolution'
 import {Precipitation} from './precipitation'
 import {conditions,Front} from './weather'
@@ -26,7 +27,7 @@ export function geometry(data){
 }
 export function mesh(data,mat,shadow=true){
   const m=new T.Mesh(geometry(data),mat)
-  if(shadow)m.layers.enable(1)
+  if(shadow)m.layers.enable(STATIC)
   return m
 }
 export const climates={
@@ -43,14 +44,6 @@ const V=(...v)=>new T.Vector3(...v)
 const uniforms=v=>Object.fromEntries(Object.entries(v).map(([k,value])=>[k,{value}]))
 function material(uniforms,fragment,vertex=shaders.vertex,opts={}){
   return new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,glslVersion:T.GLSL3,side:T.DoubleSide,...opts})
-}
-function target(n){
-  const t=new T.WebGLRenderTarget(n,n,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false})
-  t.depthTexture=new T.DepthTexture(n,n,T.UnsignedIntType);t.depthTexture.type=T.UnsignedIntType
-  t.depthTexture.compareFunction=T.LessEqualCompare
-  t.depthTexture.magFilter=t.depthTexture.minFilter=T.LinearFilter
-  const c=new T.OrthographicCamera(-100,100,100,-100,1,800);c.layers.set(1)
-  return {t,c,m:new T.Matrix4(),origin:V(1e6,0,0),last:-500,rev:-1}
 }
 const blank=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1,T.RGBAFormat)
 blank.needsUpdate=true
@@ -71,17 +64,17 @@ export class View{
     this.visibility=new Visibility(this.scene,mesh)
     this.lens=new T.Frustum()
     this.clipMatrix=new T.Matrix4()
-    this.revision=0
+    this.shadowCenter=V();this.shadowDirection=V()
     this.time=0;this.frame=0
     this.skyMaps={}
     this.u=uniforms({clock:0,eye:V(),follow:new T.Vector4(0,0,0,0),rightXZ:new T.Vector2(1,0),wind:1,ultra:quality===2?1:0,sun:V(),sunColor:V(),ambient:V(),haze:V(),skyColor:V(),
       density:.0003,snow:0,frost:0,rain:0,overcast:0,autumn:0,night:0,lampTime:0,skyTint:V(),cloudTint:V(),cloudMap:blank,cloudAz:0,wet:0,flurry:0,thunder:0,strikeAz:0,skyBlend:1,oldSky:blank,oldSkyTransform:V(),flash:0,skyAz:.5,skyAlt:0,skyScale:1,
       mats:null,walls:null,plants:null,signMap:blank,railMap:blank,skyMap:null,surface:null,control:blank,nightMap:blank,hasMask:0,smNear:null,smFar:null,
-      lightNear:new T.Matrix4(),lightFar:new T.Matrix4(),shadowAmount:1,texel:new T.Vector2(1/2048,1/3072),beacon:new T.Vector4(),
+      lightNear:new T.Matrix4(),lightFar:new T.Matrix4(),shadowAmount:1,smMoving:null,lightMoving:new T.Matrix4(),
+      nearMap:new T.Vector4(),farMap:new T.Vector4(),movingMap:new T.Vector4(),texel:new T.Vector4(),beacon:new T.Vector4(),
       reflectionMap:blank,reflectionMatrix:new T.Matrix4(),hasReflection:0,wake:new T.Vector4()})
     const near=mobile?1280:2048,far=mobile?1792:3072
-    this.shadows=[target(near),target(far)]
-    this.u.texel.value.set(1/near,1/far)
+    this.shadows=[shadowPass(near),shadowPass(far),shadowPass(mobile?768:1280,MOVING)]
     this.reflection=new T.WebGLRenderTarget(640,360,{minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true})
     this.mirror=new T.PerspectiveCamera()
     this.mirror.layers.set(2)
@@ -91,7 +84,7 @@ export class View{
     this.scene.add(this.sky)
     this.solid=material(this.u,shaders.solid)
     this.vegetation=material(this.u,shaders.solid)
-    this.depth=material(this.u,shaders.depth,shaders.vertex,{colorWrite:false})
+    this.depth=material(this.u,shaders.depth,shaders.vertex,{colorWrite:false,defines:{SHADOW_PASS:1}})
     this.water=material(this.u,shaders.water,shaders.vertex,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
     this.ground=material(this.u,shaders.terrain)
     this.weather='clear';this.season='summer';this.light='gold'
@@ -126,7 +119,6 @@ export class View{
     u.frost.value=season==='winter'?1:0
     this.light=light;this.weather=weather;this.season=season
     this.front.set(conditions(info,light,weather,season),duration)
-    this.revision++
     this.shadows.forEach(s=>s.last=-1000)
     this.u.hasReflection.value=0
   }
@@ -175,34 +167,41 @@ export class View{
     const s=this.u.sun.value,k=this.shadowReach*h*.5
     return inVolume(this.planes,x-k*s.x,y-h*.5,z-k*s.z,r+k)
   }
+  invalidateShadows(bounds){
+    invalidate(this.shadows[0],bounds)
+    invalidate(this.shadows[1],bounds)
+  }
   shadow(pass,center,rad,far){
-    const r=this.renderer,s=this.scene,u=this.u
-    const {t,c,m}=pass
-    c.left=c.bottom=-rad;c.top=c.right=rad;c.near=.5;c.far=far
-    c.position.copy(center).addScaledVector(u.sun.value,far*.5)
-    c.lookAt(center)
-    c.updateProjectionMatrix();c.updateMatrixWorld()
-    m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
-    pass.origin.copy(center);pass.last=this.time;pass.rev=this.revision
-    r.setRenderTarget(t)
+    const r=this.renderer,s=this.scene
+    placeMap(pass,center,this.u.sun.value,rad,far)
+    if(pass.layer===STATIC)this.visibility.select(pass.c)
+    r.setRenderTarget(pass.t)
     s.overrideMaterial=this.depth
-    this.visibility.select(c)
-    r.render(s,c)
-    s.overrideMaterial=null
+    try{r.render(s,pass.c);pass.last=this.time}
+    finally{s.overrideMaterial=null}
   }
   updateShadow(alt){
-    const [a,b]=this.shadows,u=this.u
-    const eye=this.camera.position
-    const d=this.camera.getWorldDirection(V())
-    const center=eye.clone().addScaledVector(d,Math.min(320,Math.max(26,alt*.76)))
+    const [detail,city,moving]=this.shadows,u=this.u,eye=this.camera.position
+    const d=this.camera.getWorldDirection(this.shadowDirection)
+    const center=this.shadowCenter.copy(eye).addScaledVector(d,clamp(alt*.76,26,320))
     center.y=eye.y-alt+11
-    const rad=clamp(91+alt*.64,100,445)
-    const renew=a.origin.distanceTo(center)>rad*.148||this.time-a.last>1.36
-    const dynamic=alt<110&&this.time-a.last>(this.mobile?.107:.068)
-    if(renew||dynamic||this.time-a.last>.22&&this.revision!==a.rev)this.shadow(a,center,rad,Math.max(600,rad*3.42))
-    if(b.origin.distanceTo(center)>119||this.time-b.last>2.59||this.time-b.last>.45&&b.rev!==this.revision)this.shadow(b,center,clamp(773+alt*.41,820,1760),3250)
-    u.smNear.value=a.t.depthTexture;u.smFar.value=b.t.depthTexture
-    u.lightNear.value=a.m;u.lightFar.value=b.m
+    // The city grid stays fixed from the pavement to the flight ceiling.
+    // Repurpose the detail map for the distant outskirts only while its
+    // contribution is zero. No rescaling on every bump or change of pitch.
+    const high=alt>=230,radius=high?1680:112
+    const fade=clamp((Math.abs(alt-230)-8)/108,0,1)
+    const weight=fade*fade*(3-2*fade)
+    if(needsMap(detail,center,radius,this.time,high?.48:.16))this.shadow(detail,center,radius,high?4900:680)
+    if(needsMap(city,center,852,this.time,.41))this.shadow(city,center,852,3250)
+    const actors=clamp((254-alt)/107,0,1)
+    if(actors>0||moving.last<0)this.shadow(moving,center,89,580)
+    const a=high?city:detail,b=high?detail:city
+    u.smNear.value=a.t.depthTexture;u.smFar.value=b.t.depthTexture;u.smMoving.value=moving.t.depthTexture
+    u.lightNear.value=a.m;u.lightFar.value=b.m;u.lightMoving.value=moving.m
+    mapParams(u.nearMap.value,a,center,high?1:weight)
+    mapParams(u.farMap.value,b,center,high?weight:1)
+    mapParams(u.movingMap.value,moving,center,actors)
+    u.texel.value.set(a.pitch/a.c.far,b.pitch/b.c.far,moving.pitch/moving.c.far,1/a.t.width)
   }
   reflect(level){
     if(this.season==='winter'||level==null||this.camera.position.y-level>305){this.u.hasReflection.value=0;return}

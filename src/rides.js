@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {MOVING} from './shadow-grid'
 import {TAU,ground} from './geo'
 import {MeshBuilder,GLASS,LIGHT,METAL} from './mesh'
 import {wheel,swings,coaster,express,track} from './park-layout'
@@ -98,7 +99,8 @@ export function createPark(view,mesh){
   function model(builder,param){
     const g=new MeshBuilder()
     builder(g,param)
-    const m=mesh(g.data(),view.solid,true)
+    const m=mesh(g.data(),view.solid,false)
+    m.layers.enable(MOVING)
     m.layers.enable(2)
     return m
   }
@@ -108,7 +110,7 @@ export function createPark(view,mesh){
     cabin(g,lod)
     const pods=new T.InstancedMesh(mesh(g.data(),view.solid).geometry,view.solid,n)
     pods.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    pods.layers.enable(1);pods.layers.enable(2)
+    pods.layers.enable(MOVING);pods.layers.enable(2)
     pods.boundingSphere=new T.Sphere(new T.Vector3(),radius+4)
     for(let i=0;i<n;i++){
       const k=lacquer[i%6]

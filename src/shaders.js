@@ -164,9 +164,11 @@ void main(){
     }else{
       bool top=seed>=256.&&seed<512.;
       float phase=mod(seed,256.)/255.;
+#ifndef SHADOW_PASS
       float bend=top?.68:uv.y*uv.y;
       float sway=sin(clock*(1.15+phase)+phase*6.+position.x*.047)*wind;
       pos.xz+=vec2(.093,.047)*sway*bend*(kind>=38?.35:1.);
+#endif
       seed=phase+(top?2.:seed>=512.?4.:0.);
     }
   }
@@ -227,7 +229,9 @@ uniform sampler2DShadow smFar;
 uniform mat4 lightNear;
 uniform mat4 lightFar;
 uniform float shadowAmount;
-uniform vec2 texel;
+uniform sampler2DShadow smMoving;
+uniform mat4 lightMoving;
+uniform vec4 nearMap,farMap,movingMap,texel;
 uniform vec4 beacon;
 const float PI=3.141592654;
 float sat(float f){return clamp(f,0.,1.);}
@@ -291,24 +295,41 @@ vec3 atmosphere(vec3 c,vec3 V,float d){
 float pcf(sampler2DShadow map,vec3 p,float bias){
   return texture(map,vec3(p.xy,p.z-bias));
 }
-float inMap(vec3 p){
-  return 1.-smoothstep(.43,.496,max(abs(p.x-.5),max(abs(p.y-.5),abs(p.z-.5))));
+float inMap(vec3 p,vec4 params){
+  vec2 d=abs(p.xy-.5-params.xy);
+  return params.w*(1.-smoothstep(.31,.43,max(max(d.x,d.y),abs(p.z-.5))));
 }
 float shade(vec3 P,vec3 N){
   if(shadowAmount<.01)return 1.;
   vec3 sn=normalize(N);
   float slope=1.-max(0.,dot(sn,sun));
-  vec3 a=(lightNear*vec4(P+sn*(.04+.082*slope),1.)).xyz*.5+.5;
-  vec3 b=(lightFar*vec4(P+sn*(.2+.56*slope),1.)).xyz*.5+.5;
-  float nearWeight=inMap(a),farWeight=inMap(b);
+  vec3 normalOffset=sn*(.38+1.02*slope);
+  vec3 a=(lightNear*vec4(P+nearMap.z*normalOffset,1.)).xyz*.5+.5;
+  float nearWeight=inMap(a,nearMap);
   float farVis=1.,nearVis=1.;
-  if(nearWeight<1.&&farWeight>0.)farVis=mix(1.,pcf(smFar,b,.00009+slope*.00013),farWeight);
-  if(nearWeight>0.){
-    float bias=.000056+.00009*slope;
-    vec2 off=texel.x*vec2(.63,.31);
-    nearVis=(pcf(smNear,a+vec3(off,0.),bias)+pcf(smNear,a-vec3(off,0.),bias)+pcf(smNear,a+vec3(-off.y,off.x,0.),bias)+pcf(smNear,a+vec3(off.y,-off.x,0.),bias))*.25;
+  float bias=.39+.62*slope;
+  if(nearWeight<1.&&farMap.w>0.){
+    vec3 b=(lightFar*vec4(P+farMap.z*normalOffset,1.)).xyz*.5+.5;
+    float farWeight=inMap(b,farMap);
+    if(farWeight>0.)farVis=mix(1.,pcf(smFar,b,texel.y*bias),farWeight);
   }
-  return mix(1.,mix(farVis,nearVis,nearWeight),shadowAmount);
+  if(nearWeight>0.){
+    float depth=texel.x*bias;
+    if(nearMap.z>.35)nearVis=pcf(smNear,a,depth);
+    else{
+      vec2 off=texel.w*vec2(.63,.31);
+      nearVis=(pcf(smNear,a+vec3(off,0.),depth)+pcf(smNear,a-vec3(off,0.),depth)+pcf(smNear,a+vec3(-off.y,off.x,0.),depth)+pcf(smNear,a+vec3(off.y,-off.x,0.),depth))*.25;
+    }
+  }
+  float visible=mix(farVis,nearVis,nearWeight);
+  // The nearest occluder wins. A car under an awning cannot darken the
+  // building's shadow twice, and its old position never survives a frame.
+  if(visible>0.&&movingMap.w>0.){
+    vec3 c=(lightMoving*vec4(P+movingMap.z*normalOffset,1.)).xyz*.5+.5;
+    float w=inMap(c,movingMap);
+    if(w>0.)visible=min(visible,mix(1.,pcf(smMoving,c,texel.z*bias),w));
+  }
+  return mix(1.,visible,shadowAmount);
 }
 vec3 light(vec3 base,vec3 N,float vis,float ao){
   float up=N.y*.5+.5;

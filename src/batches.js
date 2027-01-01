@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {MOVING} from './shadow-grid'
 import {geometry} from './render'
 const identity=new T.Matrix4()
 export class Batches{
@@ -12,7 +13,7 @@ export class Batches{
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0
     const colors=new T.InstancedBufferAttribute(new Float32Array(cap*3),3)
     colors.setUsage(T.DynamicDrawUsage);m.instanceColor=colors
-    if(casts)m.layers.enable(1)
+    if(casts)m.layers.enable(MOVING)
     if(reflects)m.layers.enable(2)
     m.frustumCulled=false;m.visible=false
     this.view.scene.add(m)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {STATIC,MOVING} from './shadow-grid'
 import {rand} from './geo'
 
 // Real metre-scale streaks and flakes, with two density ranges wrapped
@@ -75,7 +76,7 @@ export class Precipitation {
     const target=this.target=new T.WebGLRenderTarget(384,384)
     target.depthTexture=new T.DepthTexture(384,384,T.UnsignedIntType)
     const lens=this.lens=new T.OrthographicCamera(-33,33,33,-33,.1,430)
-    lens.up.set(0,0,-1);lens.layers.set(1)
+    lens.up.set(0,0,-1);lens.layers.set(STATIC);lens.layers.enable(MOVING)
     const u=this.uniforms={...view.u,drift:{value:new T.Vector2()},screenH:{value:720},cover:{value:target.depthTexture},coverMatrix:{value:new T.Matrix4()}}
     this.mesh=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,
       transparent:true,depthWrite:false,forceSinglePass:true,side:T.DoubleSide,glslVersion:T.GLSL3}))

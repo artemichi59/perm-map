@@ -1,4 +1,5 @@
 import './check-visibility'
+import './check-shadows'
 import {strict as assert} from 'node:assert'
 import * as THREE from 'three'
 import {cell,nearby,ground,unzip,decodeHeight,initData,foot,along,closest,length} from '../src/geo'
